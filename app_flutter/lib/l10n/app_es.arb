@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "Ese bloque de certificado no es base64 válido.",
   "settingsLanguageNotSaved": "No se pudo guardar el idioma y solo se aplicará hasta que se reinicie la app: {error}",
   "galleryFacesVerify": "Todas las personas con nombre de esta foto son correctas",
+  "galleryFacesVerifyAndNext": "Confirmar e ir a la siguiente foto",
   "galleryFacesUnverify": "Retirar la confirmación",
   "galleryFacesVerified": "Caras de esta foto confirmadas",
   "galleryFacesUnverified": "Confirmación retirada",

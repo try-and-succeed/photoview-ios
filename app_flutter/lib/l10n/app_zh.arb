@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "该证书块不是有效的 base64。",
   "settingsLanguageNotSaved": "无法保存语言设置，仅在应用重启前有效：{error}",
   "galleryFacesVerify": "这张照片上已命名的人都正确",
+  "galleryFacesVerifyAndNext": "确认并转到下一张照片",
   "galleryFacesUnverify": "撤销确认",
   "galleryFacesVerified": "已确认这张照片上的人脸",
   "galleryFacesUnverified": "已撤销确认",

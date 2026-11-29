@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "該憑證區塊不是有效的 base64。",
   "settingsLanguageNotSaved": "無法儲存語言設定，僅在 App 重新啟動前有效：{error}",
   "galleryFacesVerify": "這張照片上已命名的人都正確",
+  "galleryFacesVerifyAndNext": "確認並前往下一張照片",
   "galleryFacesUnverify": "撤銷確認",
   "galleryFacesVerified": "已確認這張照片上的人臉",
   "galleryFacesUnverified": "已撤銷確認",

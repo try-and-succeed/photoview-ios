@@ -403,6 +403,7 @@ void main() {
       _VerifyClient client, {
       bool supported = true,
       bool clearsFlag = false,
+      VoidCallback? onNext,
     }) async {
       await tester.pumpWidget(
         ProviderScope(
@@ -414,7 +415,9 @@ void main() {
           child: localizedApp(
             home: Scaffold(
               appBar: AppBar(
-                actions: const [VerifyPhotoFacesButton(mediaId: '55')],
+                actions: [
+                  VerifyPhotoFacesButton(mediaId: '55', onNext: onNext),
+                ],
               ),
             ),
           ),
@@ -450,6 +453,35 @@ void main() {
       expect(client.faceVerifies.single.ids, ['100', '101']);
       expect(client.faceVerifies.single.verified, isTrue);
       expect(find.text('Faces on this photo confirmed'), findsOneWidget);
+    });
+
+    testWidgets('confirm and next confirms the same way, then moves on', (
+      tester,
+    ) async {
+      final client = _VerifyClient(faces: [unconfirmed, confirmed, stranger]);
+      var nexts = 0;
+      await pumpButton(tester, client, onNext: () => nexts++);
+
+      await tester.tap(find.byTooltip('Confirm and go to the next photo'));
+      await tester.pumpAndSettle();
+
+      expect(client.faceVerifies.single.ids, ['100', '101']);
+      expect(client.faceVerifies.single.verified, isTrue);
+      expect(nexts, 1);
+    });
+
+    testWidgets('confirm and next is left out where there is no next photo, '
+        'and on a photo already done', (tester) async {
+      await pumpButton(tester, _VerifyClient(faces: [unconfirmed]));
+      expect(find.byTooltip('Confirm and go to the next photo'), findsNothing);
+
+      await pumpButton(
+        tester,
+        _VerifyClient(faces: [confirmed]),
+        onNext: () {},
+      );
+      expect(find.byTooltip('Take back the confirmation'), findsOneWidget);
+      expect(find.byTooltip('Confirm and go to the next photo'), findsNothing);
     });
 
     testWidgets('marks an unnamed face waiting for review as looked at, '

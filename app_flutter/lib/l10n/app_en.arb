@@ -1394,6 +1394,10 @@
   "@galleryFacesVerify": {
     "description": "Gallery button: confirms every face on the photo that is filed under a named person. Faces without a name are left unconfirmed."
   },
+  "galleryFacesVerifyAndNext": "Confirm and go to the next photo",
+  "@galleryFacesVerifyAndNext": {
+    "description": "Gallery button beside the confirm button: confirms the named faces on the photo the same way, then turns to the next photo."
+  },
   "galleryFacesUnverify": "Take back the confirmation",
   "@galleryFacesUnverify": {
     "description": "Gallery button once every face on the photo is confirmed: takes the confirmation back."

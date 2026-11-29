@@ -382,7 +382,16 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
                     onPressed: () => setState(() => _showFaces = !_showFaces),
                   ),
                 if (_showFaces && widget.media[_index].type != MediaType.video)
-                  VerifyPhotoFacesButton(mediaId: widget.media[_index].id),
+                  VerifyPhotoFacesButton(
+                    mediaId: widget.media[_index].id,
+                    // Not past the last photo: there is nothing to move to.
+                    onNext: _index < widget.media.length - 1
+                        ? () => _controller.nextPage(
+                            duration: _pageTurn,
+                            curve: Curves.easeInOut,
+                          )
+                        : null,
+                  ),
                 if (widget.showAlbumLink) _albumButton(context),
                 IconButton(
                   icon: const Icon(Icons.info_outline),

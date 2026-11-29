@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "Ten blok certyfikatu nie jest prawidłowym base64.",
   "settingsLanguageNotSaved": "Nie udało się zapisać języka; obowiązuje tylko do ponownego uruchomienia aplikacji: {error}",
   "galleryFacesVerify": "Wszystkie nazwane osoby na tym zdjęciu się zgadzają",
+  "galleryFacesVerifyAndNext": "Potwierdź i przejdź do następnego zdjęcia",
   "galleryFacesUnverify": "Cofnij potwierdzenie",
   "galleryFacesVerified": "Twarze na tym zdjęciu potwierdzone",
   "galleryFacesUnverified": "Potwierdzenie cofnięte",

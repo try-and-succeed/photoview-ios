@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "Этот блок сертификата не является корректным base64.",
   "settingsLanguageNotSaved": "Не удалось сохранить язык, он действует только до перезапуска приложения: {error}",
   "galleryFacesVerify": "Все названные люди на этом фото верны",
+  "galleryFacesVerifyAndNext": "Подтвердить и перейти к следующему фото",
   "galleryFacesUnverify": "Отменить подтверждение",
   "galleryFacesVerified": "Лица на этом фото подтверждены",
   "galleryFacesUnverified": "Подтверждение отменено",

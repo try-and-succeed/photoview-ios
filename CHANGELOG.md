@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.4.0 (17) — 2026-11-25
+## 1.4.0 (18) — 2026-11-29
 
 ### Fixed
 
@@ -37,6 +37,12 @@ shows the running version under Settings › Info.
   Framed faces stay framed. In a large album the pages are loaded until the
   photo turns up; if the album no longer holds it, a message says so. Back
   from the album leads to the page the photo was opened from.
+- **Confirm and go to the next photo.** With the faces shown, a second
+  button beside "Everyone named on this photo is right" confirms the photo
+  the same way and then turns to the next one, so going through a person's
+  photos takes one tap per photo instead of a tap and a swipe. It is there
+  only while the photo has something to confirm and is not the last one; if
+  confirming fails, the photo stays on screen with the error.
 
 ## 1.3.0 (12) — 2026-11-23
 

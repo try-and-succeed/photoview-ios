@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "Certifikatblocket är inte giltig base64.",
   "settingsLanguageNotSaved": "Språket kunde inte sparas och gäller bara tills appen startas om: {error}",
   "galleryFacesVerify": "Alla namngivna på det här fotot stämmer",
+  "galleryFacesVerifyAndNext": "Bekräfta och gå till nästa foto",
   "galleryFacesUnverify": "Ta tillbaka bekräftelsen",
   "galleryFacesVerified": "Ansikten på fotot bekräftade",
   "galleryFacesUnverified": "Bekräftelsen togs tillbaka",

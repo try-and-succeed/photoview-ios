@@ -200,10 +200,18 @@ Color faceStatusColor(PhotoFace face) {
 /// Only there while the faces are shown, on a server that knows about
 /// confirming, and on a photo with something to confirm or take back —
 /// confirming what is not seen, or nobody, would mean nothing.
+///
+/// With [onNext], a second button beside it confirms the same way and then
+/// calls [onNext] — in the gallery, the next photo — so going through photo
+/// after photo takes one tap each instead of a tap and a swipe.
 class VerifyPhotoFacesButton extends ConsumerStatefulWidget {
   final String mediaId;
 
-  const VerifyPhotoFacesButton({super.key, required this.mediaId});
+  /// Called once confirming through the second button has gone through.
+  /// Null where there is nothing to move on to, which leaves that button out.
+  final VoidCallback? onNext;
+
+  const VerifyPhotoFacesButton({super.key, required this.mediaId, this.onNext});
 
   @override
   ConsumerState<VerifyPhotoFacesButton> createState() =>
@@ -219,11 +227,16 @@ class _VerifyPhotoFacesButtonState
   ///
   /// Confirming sends [named] and [unnamedToReview]; taking back sends
   /// [named] alone, so it never undoes an unnamed face kept on purpose.
+  ///
+  /// [andThen] runs only once the decision went through, and only while the
+  /// button is still there: a failed one keeps the photo on screen, so the
+  /// failure is seen on the photo it belongs to.
   Future<void> _send({
     required List<String> named,
     required List<String> unnamedToReview,
     required bool verified,
     required String? owner,
+    VoidCallback? andThen,
   }) async {
     final l10n = AppLocalizations.of(context);
     // Taken now: the messenger outlives the gallery, so the answer still
@@ -246,6 +259,7 @@ class _VerifyPhotoFacesButtonState
         await actions.verifyFaces(named, verified: false);
       }
       say(verified ? l10n.galleryFacesVerified : l10n.galleryFacesUnverified);
+      if (mounted) andThen?.call();
     } catch (error) {
       if (!mounted) {
         say(l10n.galleryFacesVerifyFailed(describeError(error, l10n)));
@@ -260,6 +274,7 @@ class _VerifyPhotoFacesButtonState
             unnamedToReview: unnamedToReview,
             verified: verified,
             owner: owner,
+            andThen: andThen,
           ),
         );
       }
@@ -312,16 +327,40 @@ class _VerifyPhotoFacesButtonState
     final done =
         named.every((face) => face.verified) && unnamedToReview.isEmpty;
 
-    return IconButton(
+    final namedIds = [for (final face in named) face.id];
+    final toggle = IconButton(
       icon: Icon(done ? Icons.verified : Icons.verified_outlined),
       tooltip: done ? l10n.galleryFacesUnverify : l10n.galleryFacesVerify,
       isSelected: done,
       onPressed: () => _send(
-        named: [for (final face in named) face.id],
+        named: namedIds,
         unnamedToReview: unnamedToReview,
         verified: !done,
         owner: signedInAccount(ref),
       ),
+    );
+
+    // Only while there is something to confirm: on a photo already done,
+    // a swipe moves on just as well, and taking back is never chained.
+    final onNext = widget.onNext;
+    if (done || onNext == null) return toggle;
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        toggle,
+        IconButton(
+          icon: const Icon(Icons.done_all),
+          tooltip: l10n.galleryFacesVerifyAndNext,
+          onPressed: () => _send(
+            named: namedIds,
+            unnamedToReview: unnamedToReview,
+            verified: true,
+            owner: signedInAccount(ref),
+            andThen: onNext,
+          ),
+        ),
+      ],
     );
   }
 }

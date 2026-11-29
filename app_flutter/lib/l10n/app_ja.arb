@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "その証明書ブロックは有効な Base64 ではありません。",
   "settingsLanguageNotSaved": "言語を保存できませんでした。アプリを再起動するまでのみ有効です: {error}",
   "galleryFacesVerify": "この写真の名前付きの人物はすべて正しい",
+  "galleryFacesVerifyAndNext": "確認して次の写真へ",
   "galleryFacesUnverify": "確認を取り消す",
   "galleryFacesVerified": "この写真の顔を確認しました",
   "galleryFacesUnverified": "確認を取り消しました",

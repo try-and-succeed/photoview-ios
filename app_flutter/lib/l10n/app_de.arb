@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "Der Zertifikatsblock ist kein gültiges Base64.",
   "settingsLanguageNotSaved": "Die Sprache konnte nicht gespeichert werden und gilt nur bis zum Neustart der App: {error}",
   "galleryFacesVerify": "Alle benannten Personen stimmen",
+  "galleryFacesVerifyAndNext": "Bestätigen und zum nächsten Foto",
   "galleryFacesUnverify": "Bestätigung zurücknehmen",
   "galleryFacesVerified": "Gesichter auf diesem Foto bestätigt",
   "galleryFacesUnverified": "Bestätigung zurückgenommen",

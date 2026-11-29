@@ -264,6 +264,7 @@
   "certFileInvalidBase64": "Ziurtagiri-bloke hori ez da baliozko base64.",
   "settingsLanguageNotSaved": "Ezin izan da hizkuntza gorde, eta aplikazioa berrabiarazi arte soilik aplikatuko da: {error}",
   "galleryFacesVerify": "Argazki honetako izendun guztiak zuzenak dira",
+  "galleryFacesVerifyAndNext": "Berretsi eta hurrengo argazkira joan",
   "galleryFacesUnverify": "Berrespena kendu",
   "galleryFacesVerified": "Argazki honetako aurpegiak berretsita",
   "galleryFacesUnverified": "Berrespena kenduta",
