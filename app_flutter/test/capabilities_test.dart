@@ -5,8 +5,7 @@ import 'package:photoview/api/client.dart';
 
 /// Wordings copied verbatim from a live Photoview instance, so the patterns
 /// are matched against what the server really sends rather than a guess.
-const _missingField =
-    'Cannot query field "albumTreeChildren" on type "Query".';
+const _missingField = 'Cannot query field "albumTreeChildren" on type "Query".';
 const _missingPreference =
     'Cannot query field "searchResultLimit" on type "UserPreferences".';
 const _missingScanner =
@@ -51,6 +50,137 @@ void main() {
     });
   });
 
+  group('the scan argument, probed by a mutation that never runs', () {
+    // Both answers as :8080 gave them, on 2026-11-22, with and without the
+    // argument. Nothing ran either time: the sentinel fails validation.
+    const sentinelRefused =
+        'Unknown argument "photoviewProbeSentinel" on field '
+        '"Mutation.scanAlbum".';
+    const argumentRefused =
+        'Unknown argument "onlyNewSubAlbums" on field "Mutation.scanAlbum".';
+
+    test('only the sentinel refused means the server knows the argument', () {
+      expect(readProbe(errorMessages: [sentinelRefused]), {
+        Capability.scanAlbumNewSubAlbums: CapabilityState.supported,
+      });
+    });
+
+    test('the argument refused beside it means it does not', () {
+      expect(readProbe(errorMessages: [argumentRefused, sentinelRefused]), {
+        Capability.scanAlbumNewSubAlbums: CapabilityState.unsupported,
+      });
+    });
+
+    test('a server without scanAlbum at all has neither', () {
+      final states = readProbe(
+        errorMessages: ['Cannot query field "scanAlbum" on type "Mutation".'],
+      );
+      expect(
+        states[Capability.scanAlbumNewSubAlbums],
+        CapabilityState.unsupported,
+      );
+      expect(states[Capability.scanner], CapabilityState.unsupported);
+    });
+
+    test('an answer without the sentinel settles nothing', () {
+      expect(readProbe(errorMessages: ['unauthorized']), isEmpty);
+    });
+
+    test('the probe names the sentinel, so it can never scan', () {
+      final document = singleCapabilityProbeDocument(
+        Capability.scanAlbumNewSubAlbums,
+      );
+      expect(document, startsWith('mutation'));
+      expect(document, contains('$probeSentinel: true'));
+      expect(probedByMutation(Capability.scanAlbumNewSubAlbums), isTrue);
+      expect(Capability.values.where(probedByMutation), [
+        Capability.scanAlbumNewSubAlbums,
+        Capability.mergeUnlabeledFaceGroups,
+        Capability.faceNeedsReview,
+      ]);
+    });
+  });
+
+  group('merging similar unnamed, probed by a mutation that never runs', () {
+    // As :8081 answered on 2026-11-23: the sentinel refused, nothing else.
+    const sentinelRefused =
+        'Unknown argument "photoviewProbeSentinel" on field '
+        '"Mutation.mergeSimilarUnlabeledFaceGroups".';
+
+    test('the sentinel refused on it means the server has it', () {
+      expect(readProbe(errorMessages: [sentinelRefused]), {
+        Capability.mergeUnlabeledFaceGroups: CapabilityState.supported,
+      });
+    });
+
+    test('a server without it names the field', () {
+      expect(
+        readProbe(
+          errorMessages: [
+            'Cannot query field "mergeSimilarUnlabeledFaceGroups" on type '
+                '"Mutation".',
+          ],
+        ),
+        {Capability.mergeUnlabeledFaceGroups: CapabilityState.unsupported},
+      );
+    });
+
+    test('the sentinel refused on another mutation says nothing about it', () {
+      // Each single probe asks about one capability. Taken as evidence for
+      // every mutation-probed one, the scan probe's answer would report a
+      // server without the merge as having it.
+      const onScan =
+          'Unknown argument "photoviewProbeSentinel" on field '
+          '"Mutation.scanAlbum".';
+      final states = readProbe(errorMessages: [onScan]);
+      expect(
+        states[Capability.scanAlbumNewSubAlbums],
+        CapabilityState.supported,
+      );
+      expect(states.containsKey(Capability.mergeUnlabeledFaceGroups), isFalse);
+
+      expect(
+        readProbe(errorMessages: [sentinelRefused])
+            .containsKey(Capability.scanAlbumNewSubAlbums),
+        isFalse,
+      );
+    });
+
+    test('setting the review flag is told apart the same way', () {
+      // As :8081 answered for personal-9b484a8 (the server guide's status).
+      const flagRefused =
+          'Unknown argument "photoviewProbeSentinel" on field '
+          '"Mutation.setImageFacesNeedsReview".';
+      expect(readProbe(errorMessages: [flagRefused]), {
+        Capability.faceNeedsReview: CapabilityState.supported,
+      });
+      expect(
+        readProbe(
+          errorMessages: [
+            'Cannot query field "setImageFacesNeedsReview" on type '
+                '"Mutation".',
+          ],
+        ),
+        {Capability.faceNeedsReview: CapabilityState.unsupported},
+      );
+      final document = singleCapabilityProbeDocument(
+        Capability.faceNeedsReview,
+      );
+      expect(document, startsWith('mutation'));
+      expect(document, contains('imageFaceIDs: []'));
+      expect(document, contains('$probeSentinel: true'));
+    });
+
+    test('the probe is a dry run that names the sentinel', () {
+      final document = singleCapabilityProbeDocument(
+        Capability.mergeUnlabeledFaceGroups,
+      );
+      expect(document, startsWith('mutation'));
+      expect(document, contains('dryRun: true'));
+      expect(document, contains('$probeSentinel: true'));
+    });
+  });
+
   group('readProbe', () {
     test('marks a capability supported only on positive evidence', () {
       final states = readProbe(
@@ -61,13 +191,35 @@ void main() {
           },
           'albumTreeChildren': <dynamic>[],
           'scannerQueueStatus': <dynamic>[],
+          // Empty, as asked for with a limit of 0: the list being there is the
+          // evidence, as the server on :8080 answered.
+          'myFaceGroups': <dynamic>[],
         },
       );
 
-      expect(states[Capability.searchLimitPreference], CapabilityState.supported);
+      expect(
+        states[Capability.searchLimitPreference],
+        CapabilityState.supported,
+      );
       expect(states[Capability.albumTreePreference], CapabilityState.supported);
       expect(states[Capability.albumTree], CapabilityState.supported);
       expect(states[Capability.scanner], CapabilityState.supported);
+      expect(
+        states[Capability.faceGroupCountDirection],
+        CapabilityState.supported,
+      );
+    });
+
+    test('a server that cannot sort people both ways says so by name', () {
+      final states = readProbe(
+        errorMessages: [
+          'Unknown argument "countDirection" on field "Query.myFaceGroups".',
+        ],
+      );
+
+      expect(states, {
+        Capability.faceGroupCountDirection: CapabilityState.unsupported,
+      });
     });
 
     test('a null value still counts as the field being present', () {
@@ -80,7 +232,10 @@ void main() {
         },
       );
 
-      expect(states[Capability.searchLimitPreference], CapabilityState.supported);
+      expect(
+        states[Capability.searchLimitPreference],
+        CapabilityState.supported,
+      );
     });
 
     test('marks a capability unsupported when an error names its field', () {
@@ -115,7 +270,10 @@ void main() {
         states[Capability.searchLimitPreference],
         CapabilityState.unsupported,
       );
-      expect(states[Capability.albumTreePreference], CapabilityState.unsupported);
+      expect(
+        states[Capability.albumTreePreference],
+        CapabilityState.unsupported,
+      );
     });
 
     test('leaves everything unknown when the probe was refused', () {
@@ -170,11 +328,20 @@ void main() {
     /// The complete response `photoview/photoview:latest` gives to the batched
     /// probe, captured from a live container. Validation fails, so there is no
     /// data at all and every missing field is named in its own error.
+    ///
+    /// The last line came later, with `countDirection`, when that container
+    /// was no longer running: it is the wording the same server gave live for
+    /// another unknown argument (see `unsupportedFieldIn`).
     const upstreamErrors = [
       'Cannot query field "searchResultLimit" on type "UserPreferences".',
       'Cannot query field "showAlbumTree" on type "UserPreferences".',
       'Cannot query field "albumTreeChildren" on type "Query".',
       'Cannot query field "scannerQueueStatus" on type "Query".',
+      'Unknown argument "countDirection" on field "Query.myFaceGroups".',
+      // Added later, when the stock instance was gone: the wording is the
+      // server's for any field FaceGroup lacks, taken from :8081 with a field
+      // that does not exist there.
+      'Cannot query field "verifiedFaceCount" on type "FaceGroup".',
     ];
 
     test('one round trip settles every capability', () {
@@ -253,15 +420,22 @@ void main() {
     });
 
     test('rules out the capabilities its field identifies', () {
+      // Without the mutation there is no kind of scan to choose either.
+      expect(UnsupportedFieldException(field: 'scanAlbum').ruledOut, {
+        Capability.scanner,
+        Capability.scanAlbumNewSubAlbums,
+      });
+      expect(UnsupportedFieldException(field: 'onlyNewSubAlbums').ruledOut, {
+        Capability.scanAlbumNewSubAlbums,
+      });
+      expect(UnsupportedFieldException(field: 'myUserPreferences').ruledOut, {
+        Capability.searchLimitPreference,
+        Capability.albumTreePreference,
+      });
       expect(
-        UnsupportedFieldException(field: 'scanAlbum').ruledOut,
-        {Capability.scanner},
+        UnsupportedFieldException(field: 'somethingElse').ruledOut,
+        isEmpty,
       );
-      expect(
-        UnsupportedFieldException(field: 'myUserPreferences').ruledOut,
-        {Capability.searchLimitPreference, Capability.albumTreePreference},
-      );
-      expect(UnsupportedFieldException(field: 'somethingElse').ruledOut, isEmpty);
     });
   });
 
@@ -349,6 +523,12 @@ void main() {
             Capability.albumTreePreference => 'showAlbumTree',
             Capability.albumTree => 'albumTreeChildren',
             Capability.scanner => 'scannerQueueStatus',
+            Capability.faceGroupCountDirection => 'countDirection',
+            Capability.faceVerification => 'verifiedFaceCount',
+            Capability.scanAlbumNewSubAlbums => 'onlyNewSubAlbums',
+            Capability.mergeUnlabeledFaceGroups =>
+              'mergeSimilarUnlabeledFaceGroups',
+            Capability.faceNeedsReview => 'setImageFacesNeedsReview',
           };
 
           expect(

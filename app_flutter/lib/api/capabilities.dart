@@ -19,6 +19,31 @@ enum Capability {
 
   /// `scannerQueueStatus` and the scan mutations.
   scanner,
+
+  /// The `countDirection` argument of `myFaceGroups`, which pages the people
+  /// fewest photos first. Without it the unnamed can only come most first.
+  faceGroupCountDirection,
+
+  /// Faces a person has confirmed, the review flag, and re-identification
+  /// against confirmed faces: `ImageFace.verified`/`needsReview`,
+  /// `setMediaFacesVerified`, `setImageFacesVerified`, `myMediaNeedingReview`
+  /// and `reclassifyFaceGroups`. They arrived on the server together, so one
+  /// capability stands for all of them.
+  faceVerification,
+
+  /// The `onlyNewSubAlbums` argument of `scanAlbum`: the album's own media,
+  /// plus those of its direct sub-directories that are not albums yet, each
+  /// with everything below it. Existing sub-albums are left alone.
+  scanAlbumNewSubAlbums,
+
+  /// `mergeSimilarUnlabeledFaceGroups`: proposals to join unnamed groups
+  /// without a confirmed face whose faces look alike, as a dry run or for
+  /// real.
+  mergeUnlabeledFaceGroups,
+
+  /// `setImageFacesNeedsReview`: sets or clears a face's review flag and
+  /// nothing else — not its confirmation, not its group.
+  faceNeedsReview,
 }
 
 /// What is known about one capability.
@@ -67,7 +92,69 @@ const _identifyingFields = <Capability, Set<String>>{
     'cancelScanJob',
     'cancelAllScanJobs',
   },
+  Capability.faceGroupCountDirection: {'countDirection'},
+  Capability.faceVerification: {
+    'verifiedFaceCount',
+    'reviewFaceCount',
+    'verified',
+    'needsReview',
+    'assignedBy',
+    'setMediaFacesVerified',
+    'setImageFacesVerified',
+    'myMediaNeedingReview',
+    'reclassifyFaceGroups',
+    // The argument on `imageFaces` that the people list's status asks with —
+    // no other request of the app names an argument of that name.
+    'filter',
+  },
+  // With the scanner's own fields: the choice sits on the scan button, which a
+  // server without the scanner does not get, and the batched probe — a query,
+  // which cannot ask about a mutation — still settles this for such a server
+  // in its one round trip.
+  Capability.scanAlbumNewSubAlbums: {
+    'scannerQueueStatus',
+    'scanAlbum',
+    'onlyNewSubAlbums',
+  },
+  // With the confirming's field: the merge leaves out every group with a
+  // confirmed face, so it came after confirming, and a server without that
+  // is settled by the batched probe — a query — in its one round trip.
+  Capability.mergeUnlabeledFaceGroups: {
+    'verifiedFaceCount',
+    'mergeSimilarUnlabeledFaceGroups',
+  },
+  // Likewise: the flag it sets came with confirming.
+  Capability.faceNeedsReview: {'verifiedFaceCount', 'setImageFacesNeedsReview'},
 };
+
+/// An argument no server has, named in a probe that must never run.
+///
+/// GraphQL validates the whole document before executing any of it and
+/// reports every unknown argument at once — checked against a live instance.
+/// A probe naming this one is therefore refused at validation whatever else
+/// it asks, so it can ask about a mutation's argument without performing the
+/// mutation; and the refusal naming this argument is the proof that the
+/// server did validate the field it sits on.
+const probeSentinel = 'photoviewProbeSentinel';
+
+/// Capabilities probed with a mutation, made safe by [probeSentinel], and the
+/// mutation each is probed on. Their evidence is a refusal of the sentinel on
+/// that mutation that names nothing of theirs, since such a probe never
+/// returns data.
+///
+/// The mutation counts: the refusal names the field it was refused on
+/// (`… on field "Mutation.scanAlbum"`), and only that capability's probe was
+/// validated by it. Taken as evidence for every capability of this kind, the
+/// probe of one would have reported the others as present.
+const _probedByMutation = {
+  Capability.scanAlbumNewSubAlbums: 'scanAlbum',
+  Capability.mergeUnlabeledFaceGroups: 'mergeSimilarUnlabeledFaceGroups',
+  Capability.faceNeedsReview: 'setImageFacesNeedsReview',
+};
+
+/// Whether [capability] is probed with a mutation rather than a query.
+bool probedByMutation(Capability capability) =>
+    _probedByMutation.containsKey(capability);
 
 /// Capabilities that a rejection of [field] rules out.
 Set<Capability> capabilitiesNamedBy(String field) => {
@@ -87,8 +174,15 @@ const _evidence = <Capability, ({String topLevelField, String? withinField})>{
     withinField: 'showAlbumTree',
   ),
   Capability.albumTree: (topLevelField: 'albumTreeChildren', withinField: null),
-  Capability.scanner: (
-    topLevelField: 'scannerQueueStatus',
+  Capability.scanner: (topLevelField: 'scannerQueueStatus', withinField: null),
+  Capability.faceGroupCountDirection: (
+    topLevelField: 'myFaceGroups',
+    withinField: null,
+  ),
+  // Under an alias of its own: `myFaceGroups` already answers for the count
+  // direction, and the key is what counts as evidence.
+  Capability.faceVerification: (
+    topLevelField: 'faceVerification',
     withinField: null,
   ),
 };
@@ -117,22 +211,52 @@ query photoviewCapabilities {
   scannerQueueStatus {
     status
   }
+  myFaceGroups(countDirection: ASC, paginate: {limit: 0}) {
+    id
+  }
+  faceVerification: myFaceGroups(paginate: {limit: 0}) {
+    verifiedFaceCount
+  }
 }
 ''';
 
 /// Probes for one capability on its own, for whatever the batch left unclear.
-String singleCapabilityProbeDocument(Capability capability) =>
-    switch (capability) {
-      Capability.searchLimitPreference =>
-        'query photoviewCapability { myUserPreferences { searchResultLimit } }',
-      Capability.albumTreePreference =>
-        'query photoviewCapability { myUserPreferences { showAlbumTree } }',
-      Capability.albumTree =>
-        'query photoviewCapability '
-            '{ albumTreeChildren(albumIds: []) { albumId } }',
-      Capability.scanner =>
-        'query photoviewCapability { scannerQueueStatus { status } }',
-    };
+String singleCapabilityProbeDocument(
+  Capability capability,
+) => switch (capability) {
+  Capability.searchLimitPreference =>
+    'query photoviewCapability { myUserPreferences { searchResultLimit } }',
+  Capability.albumTreePreference =>
+    'query photoviewCapability { myUserPreferences { showAlbumTree } }',
+  Capability.albumTree =>
+    'query photoviewCapability '
+        '{ albumTreeChildren(albumIds: []) { albumId } }',
+  Capability.scanner =>
+    'query photoviewCapability { scannerQueueStatus { status } }',
+  // A limit of 0 so the answer is an empty list: the argument is what is
+  // being asked about, not the people.
+  Capability.faceGroupCountDirection =>
+    'query photoviewCapability '
+        '{ myFaceGroups(countDirection: ASC, paginate: {limit: 0}) { id } }',
+  Capability.faceVerification =>
+    'query photoviewCapability { faceVerification: '
+        'myFaceGroups(paginate: {limit: 0}) { verifiedFaceCount } }',
+  // Never runs: the sentinel fails validation, see [probeSentinel]. Album 0
+  // does not exist either, so even a server that skipped validation would
+  // only answer "not found".
+  Capability.scanAlbumNewSubAlbums =>
+    'mutation photoviewCapability { scanAlbum(albumId: "0", '
+        'onlyNewSubAlbums: true, $probeSentinel: true) { success } }',
+  // Never runs either, and a dry run besides: even a server that skipped
+  // validation would only propose, not merge.
+  Capability.mergeUnlabeledFaceGroups =>
+    'mutation photoviewCapability { mergeSimilarUnlabeledFaceGroups('
+        'dryRun: true, $probeSentinel: true) { sourceFaceGroupIDs } }',
+  // Never runs either, and with no faces besides.
+  Capability.faceNeedsReview =>
+    'mutation photoviewCapability { setImageFacesNeedsReview('
+        'imageFaceIDs: [], needsReview: false, $probeSentinel: true) { id } }',
+};
 
 /// What the server said about every capability.
 class ServerCapabilities {
@@ -149,9 +273,8 @@ class ServerCapabilities {
       this[capability] == CapabilityState.supported;
 
   /// Capabilities still to be asked about individually.
-  Iterable<Capability> get unresolved => Capability.values.where(
-    (c) => this[c] == CapabilityState.unknown,
-  );
+  Iterable<Capability> get unresolved =>
+      Capability.values.where((c) => this[c] == CapabilityState.unknown);
 
   ServerCapabilities merge(Map<Capability, CapabilityState> newer) =>
       ServerCapabilities({...states, ...newer});
@@ -178,13 +301,29 @@ Map<Capability, CapabilityState> readProbe({
   List<String> errorMessages = const [],
 }) {
   final result = <Capability, CapabilityState>{};
+  // The mutations the sentinel was refused on.
+  final sentinelRefusedOn = <String>{};
 
   for (final message in errorMessages) {
     final field = unsupportedFieldIn(message);
     if (field == null) continue;
+    if (field == probeSentinel) {
+      final on = _unknownArgument.firstMatch(message)?.group(2);
+      // "Mutation.scanAlbum" — the field after the type.
+      if (on != null) sentinelRefusedOn.add(on.split('.').last);
+      continue;
+    }
 
     for (final capability in capabilitiesNamedBy(field)) {
       result[capability] = CapabilityState.unsupported;
+    }
+  }
+
+  // The sentinel refused on a mutation means that mutation was validated,
+  // and every argument the server lacks would have been refused alongside it.
+  for (final entry in _probedByMutation.entries) {
+    if (sentinelRefusedOn.contains(entry.value)) {
+      result.putIfAbsent(entry.key, () => CapabilityState.supported);
     }
   }
 
