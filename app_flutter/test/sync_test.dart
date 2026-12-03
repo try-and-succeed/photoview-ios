@@ -1,0 +1,538 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:photoview/api/client.dart';
+import 'package:photoview/api/media_files.dart';
+import 'package:photoview/api/models.dart';
+import 'package:photoview/api/session.dart';
+import 'package:photoview/screens/sync_run_screen.dart';
+import 'package:photoview/state/auth.dart';
+import 'package:photoview/state/sync_pairs.dart';
+import 'package:photoview/sync/sync_folders.dart';
+import 'package:photoview/sync/sync_pair.dart';
+import 'package:photoview/sync/sync_runner.dart';
+import 'package:photoview/widgets/download_button.dart';
+
+import 'support/localized_app.dart';
+
+final _session = Session(
+  endpoint: Uri.parse('http://host:8081/api/graphql'),
+  token: 'tok',
+  username: 'admin',
+);
+
+class _FixedAuth extends AuthNotifier {
+  @override
+  Future<Session?> build() async => _session;
+}
+
+const _pair = SyncPair(
+  id: 'p1',
+  albumId: 'a',
+  albumTitle: 'Trip',
+  folderUri: 'content://tree/trip',
+  folderLabel: 'Pictures/Trip',
+);
+
+LocalEntry _file(String path, int size) =>
+    LocalEntry(path: path, id: 'id:$path', isDirectory: false, size: size);
+
+LocalEntry _dir(String path) =>
+    LocalEntry(path: path, id: 'id:$path', isDirectory: true, size: 0);
+
+RemoteFile _remote(String path, int size) =>
+    RemoteFile(path: path, url: '/api/photo/$path', size: size);
+
+SyncMedia _media(String title, {MediaType type = MediaType.photo}) => SyncMedia(
+  title: title,
+  type: type,
+  url: '/api/photo/$title',
+  size: title.length,
+);
+
+/// A server with albums of [media] and [subAlbums], answering in pages.
+class _AlbumClient extends PhotoviewClient {
+  _AlbumClient({required this.media, this.subAlbums = const {}})
+    : super(_session);
+
+  final Map<String, List<SyncMedia>> media;
+  final Map<String, List<({String id, String title})>> subAlbums;
+  final pages = <(String, int)>[];
+
+  @override
+  Future<SyncAlbumPage> syncAlbumPage({
+    required String albumId,
+    required int limit,
+    required int offset,
+  }) async {
+    pages.add((albumId, offset));
+    final all = media[albumId] ?? const [];
+    return SyncAlbumPage(
+      title: albumId,
+      media: all.skip(offset).take(limit).toList(),
+      subAlbums: subAlbums[albumId] ?? const [],
+    );
+  }
+}
+
+/// A picked folder held in memory, recording what is done to it.
+class _MemoryFolders implements SyncFolders {
+  _MemoryFolders({List<LocalEntry> entries = const []})
+    : entries = [...entries];
+
+  final List<LocalEntry> entries;
+  final created = <String>[];
+  final written = <String>[];
+  final deleted = <String>[];
+  bool access = true;
+  Set<String> failWrites = {};
+
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<PickedFolder?> pick() async =>
+      const PickedFolder(uri: 'content://tree/new', label: 'New');
+
+  @override
+  Future<bool> hasAccess(String uri) async => access;
+
+  @override
+  Future<void> release(String uri) async {}
+
+  @override
+  Future<LocalTree> list(String uri) async =>
+      LocalTree(rootId: 'root', entries: entries);
+
+  @override
+  Future<String> createDirectory(
+    String uri,
+    String parentId,
+    String name,
+  ) async {
+    created.add('$parentId/$name');
+    return 'dir:$name';
+  }
+
+  @override
+  Future<String> writeFile(
+    String uri, {
+    required String parentId,
+    required String name,
+    required String sourcePath,
+    String? replaceId,
+  }) async {
+    if (failWrites.contains(name)) throw const FolderWriteFailed('disk full');
+    if (!File(sourcePath).existsSync()) throw StateError('no source');
+    written.add('$parentId/$name${replaceId == null ? '' : ' replacing $replaceId'}');
+    return 'file:$name';
+  }
+
+  @override
+  Future<void> delete(String uri, String id) async => deleted.add(id);
+}
+
+void main() {
+  late Directory temp;
+
+  setUp(() {
+    temp = Directory.systemTemp.createTempSync('sync_test');
+    FlutterSecureStorage.setMockInitialValues({});
+  });
+  tearDown(() => temp.deleteSync(recursive: true));
+
+  MediaFileFetcher fetcher({Future<void>? gate}) => MediaFileFetcher(
+    newClient: () => MockClient.streaming((request, _) async {
+      if (gate != null) await gate;
+      return http.StreamedResponse(
+        Stream.value(List.filled(3, 1)),
+        200,
+      );
+    }),
+    directory: () async => temp,
+  );
+
+  group('SyncPair', () {
+    test('takes files by type and by every word of the name filter', () {
+      const pair = SyncPair(
+        id: 'p',
+        albumId: 'a',
+        albumTitle: '',
+        folderUri: '',
+        folderLabel: '',
+        videos: false,
+        nameFilter: 'haus KUECHE',
+      );
+      expect(pair.takes('NebenKuechenkoch im Kellerhausflur.jpg', MediaType.photo), isTrue);
+      expect(pair.takes('Kueche.jpg', MediaType.photo), isFalse);
+      expect(pair.takes('Haus Kueche.mp4', MediaType.video), isFalse);
+      expect(pair.takesLocal('haus kueche.JPG'), isTrue);
+      // Neither a photo nor a video by its extension: never taken.
+      expect(pair.takesLocal('haus kueche.txt'), isFalse);
+    });
+
+    test('survives a round trip through JSON', () {
+      final pair = _pair.copyWith(
+        photos: false,
+        nameFilter: 'x',
+        subAlbums: false,
+        deleteMissing: true,
+        lastRun: DateTime(2026, 12, 3, 10, 30),
+      );
+      final back = SyncPair.fromJson(pair.toJson())!;
+      expect(back.toJson(), pair.toJson());
+      expect(back.lastRun, DateTime(2026, 12, 3, 10, 30));
+      expect(SyncPair.fromJson({'id': 'x'}), isNull);
+    });
+  });
+
+  group('planSync', () {
+    test('copies what is missing or of another size, regardless of case', () {
+      final plan = planSync(
+        pair: _pair,
+        remote: [_remote('a.jpg', 10), _remote('B.jpg', 20), _remote('sub/c.jpg', 30)],
+        local: [_file('A.JPG', 10), _file('b.jpg', 5), _dir('sub')],
+      );
+      expect(plan.unchanged, 1);
+      expect(plan.copies.map((c) => c.file.path), ['B.jpg', 'sub/c.jpg']);
+      expect(plan.copies.first.replaces?.id, 'id:b.jpg');
+      expect(plan.copies.last.replaces, isNull);
+      expect(plan.bytesToCopy, 50);
+      expect(plan.deletions, isEmpty);
+    });
+
+    test('deletes only what the filter takes and the server lacks', () {
+      final plan = planSync(
+        pair: _pair.copyWith(deleteMissing: true, videos: false),
+        remote: [_remote('keep.jpg', 1)],
+        local: [
+          _file('keep.jpg', 1),
+          _file('gone.jpg', 1),
+          _file('notes.txt', 1),
+          _file('clip.mp4', 1),
+          _file('sub/old.png', 1),
+        ],
+      );
+      expect(plan.deletions.map((d) => d.path), ['gone.jpg', 'sub/old.png']);
+    });
+
+    test('without sub-albums, leaves the folders below alone', () {
+      final plan = planSync(
+        pair: _pair.copyWith(deleteMissing: true, subAlbums: false),
+        remote: const [],
+        local: [_file('gone.jpg', 1), _file('sub/old.png', 1)],
+      );
+      expect(plan.deletions.map((d) => d.path), ['gone.jpg']);
+    });
+
+    test('deletes nothing unless the pair says so, but always clears '
+        'cut-off copies', () {
+      final plan = planSync(
+        pair: _pair,
+        remote: const [],
+        local: [_file('gone.jpg', 1), _file('x.jpg$partFileSuffix', 1)],
+      );
+      expect(plan.deletions, isEmpty);
+      expect(plan.leftovers.map((l) => l.path), ['x.jpg$partFileSuffix']);
+    });
+  });
+
+  group('collectRemoteFiles', () {
+    test('puts sub-albums into folders, filters and pages', () async {
+      final client = _AlbumClient(
+        media: {
+          'a': [
+            for (var i = 0; i < syncPageSize; i++) _media('p$i.jpg'),
+            _media('last.jpg'),
+            _media('clip.mp4', type: MediaType.video),
+          ],
+          's': [_media('in sub.jpg')],
+          't': [_media('deeper.jpg')],
+        },
+        subAlbums: {
+          'a': [(id: 's', title: 'Day: 1')],
+          's': [(id: 't', title: 'Evening')],
+        },
+      );
+      final files = await collectRemoteFiles(
+        client,
+        _pair.copyWith(videos: false),
+      );
+
+      expect(files, hasLength(syncPageSize + 3));
+      expect(files.map((f) => f.path), contains('last.jpg'));
+      expect(files.map((f) => f.path), isNot(contains('clip.mp4')));
+      expect(files.map((f) => f.path), contains('Day_ 1/in sub.jpg'));
+      expect(files.map((f) => f.path), contains('Day_ 1/Evening/deeper.jpg'));
+      expect(client.pages, [('a', 0), ('a', syncPageSize), ('s', 0), ('t', 0)]);
+    });
+
+    test('without sub-albums, reads only the album itself', () async {
+      final client = _AlbumClient(
+        media: {
+          'a': [_media('top.jpg')],
+          's': [_media('in sub.jpg')],
+        },
+        subAlbums: {
+          'a': [(id: 's', title: 'Sub')],
+        },
+      );
+      final files = await collectRemoteFiles(
+        client,
+        _pair.copyWith(subAlbums: false),
+      );
+      expect(files.map((f) => f.path), ['top.jpg']);
+      expect(client.pages, [('a', 0)]);
+    });
+  });
+
+  group('runSync', () {
+    test('creates folders, copies, replaces, then deletes; a failing file '
+        'does not stop the rest', () async {
+      final local = LocalTree(
+        rootId: 'root',
+        entries: [_dir('sub'), _file('old.jpg', 9), _file('b.jpg', 1)],
+      );
+      final plan = planSync(
+        pair: _pair.copyWith(deleteMissing: true),
+        remote: [
+          _remote('a.jpg', 3),
+          _remote('b.jpg', 3),
+          _remote('sub/c.jpg', 3),
+          _remote('new/deep/d.jpg', 3),
+          _remote('broken.jpg', 3),
+        ],
+        local: local.entries,
+      );
+      final folders = _MemoryFolders()..failWrites = {'broken.jpg'};
+      final outcome = await runSync(
+        plan: plan,
+        pair: _pair,
+        local: local,
+        session: _session,
+        fetcher: fetcher(),
+        folders: folders,
+        cancellation: DownloadCancellation(),
+      );
+
+      expect(folders.created, ['root/new', 'dir:new/deep']);
+      expect(folders.written, [
+        'root/a.jpg',
+        'root/b.jpg replacing id:b.jpg',
+        'id:sub/c.jpg',
+        'dir:deep/d.jpg',
+      ]);
+      expect(folders.deleted, ['id:old.jpg']);
+      expect(outcome.copied, 4);
+      expect(outcome.deleted, 1);
+      expect(outcome.failures.single.path, 'broken.jpg');
+      expect(outcome.stoppedBy, isNull);
+      // Every download is cleaned up after copying.
+      expect(
+        temp.listSync(recursive: true).whereType<File>(),
+        isEmpty,
+      );
+    });
+
+    test('a folder out of reach ends the run and says how far it got', () async {
+      final plan = planSync(
+        pair: _pair,
+        remote: [_remote('a.jpg', 3), _remote('b.jpg', 3)],
+        local: const [],
+      );
+      final folders = _LosingFolders();
+      final outcome = await runSync(
+        plan: plan,
+        pair: _pair,
+        local: const LocalTree(rootId: 'root', entries: []),
+        session: _session,
+        fetcher: fetcher(),
+        folders: folders,
+        cancellation: DownloadCancellation(),
+      );
+      expect(outcome.copied, 1);
+      expect(outcome.stoppedBy, isA<FolderAccessLost>());
+    });
+  });
+
+  group('SyncRunScreen', () {
+    Future<_MemoryFolders> open(
+      WidgetTester tester, {
+      required SyncPair pair,
+      required _AlbumClient client,
+      List<LocalEntry> local = const [],
+      MediaFileFetcher? files,
+      bool access = true,
+    }) async {
+      final folders = _MemoryFolders(entries: local)..access = access;
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            // In the app the shell keeps the sign-in loaded; here nothing
+            // else would, and the screen only reads it.
+            sessionProvider.overrideWithValue(_session),
+            clientProvider.overrideWithValue(client),
+            syncFoldersProvider.overrideWithValue(folders),
+            mediaFileFetcherProvider.overrideWithValue(files ?? fetcher()),
+            screenAwakeProvider.overrideWithValue((_) async {}),
+            syncPairsProvider.overrideWith(_SavedPairs.new),
+          ],
+          child: localizedApp(home: SyncRunScreen(pair: pair)),
+        ),
+      );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      return folders;
+    }
+
+    testWidgets('shows what it would delete, and changes nothing before '
+        'Start', (tester) async {
+      final client = _AlbumClient(
+        media: {
+          'a': [_media('new.jpg'), _media('same.jpg')],
+        },
+      );
+      final folders = await open(
+        tester,
+        pair: _pair.copyWith(deleteMissing: true),
+        client: client,
+        local: [_file('same.jpg', 'same.jpg'.length), _file('gone.jpg', 1)],
+      );
+
+      expect(find.text('To copy: 1 files, 7 B'), findsOneWidget);
+      expect(find.text('Already on the phone: 1'), findsOneWidget);
+      expect(
+        find.text('To delete, as the server no longer has them: 1'),
+        findsOneWidget,
+      );
+      expect(find.text('gone.jpg'), findsOneWidget);
+      expect(folders.written, isEmpty);
+      expect(folders.deleted, isEmpty);
+
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      // Downloading writes real files, which only progresses in real time.
+      for (var i = 0; i < 100 && folders.deleted.isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+
+      expect(folders.written, ['root/new.jpg']);
+      expect(folders.deleted, ['id:gone.jpg']);
+      expect(find.text('Done. Copied: 1, deleted: 1'), findsOneWidget);
+    });
+
+    testWidgets('says when everything is there already', (tester) async {
+      final client = _AlbumClient(
+        media: {
+          'a': [_media('same.jpg')],
+        },
+      );
+      await open(
+        tester,
+        pair: _pair,
+        client: client,
+        local: [_file('same.jpg', 'same.jpg'.length)],
+      );
+      expect(find.text('Everything is on the phone already.'), findsOneWidget);
+      expect(find.text('Start'), findsNothing);
+    });
+
+    testWidgets('offers to pick the folder again when it is out of reach', (
+      tester,
+    ) async {
+      final client = _AlbumClient(media: const {});
+      await open(tester, pair: _pair, client: client, access: false);
+      expect(
+        find.text(
+          'The folder on the phone can no longer be reached. Choose it again.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Choose folder'), findsOneWidget);
+    });
+  });
+
+  group('SyncPairsNotifier', () {
+    test('keeps pairs per account, newest first, and forgets them', () async {
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authProvider.future);
+
+      final notifier = container.read(syncPairsProvider.notifier);
+      await container.read(syncPairsProvider.future);
+      await notifier.save(_pair);
+      await notifier.save(_pair.copyWith().copyWithId('p2'));
+      await notifier.save(_pair.copyWith(nameFilter: 'edited'));
+
+      container.invalidate(syncPairsProvider);
+      final stored = await container.read(syncPairsProvider.future);
+      expect(stored.map((p) => p.id), ['p2', 'p1']);
+      expect(stored.last.nameFilter, 'edited');
+
+      await notifier.remove(stored.first);
+      container.invalidate(syncPairsProvider);
+      expect(
+        (await container.read(syncPairsProvider.future)).map((p) => p.id),
+        ['p1'],
+      );
+    });
+  });
+}
+
+extension on SyncPair {
+  SyncPair copyWithId(String id) => SyncPair(
+    id: id,
+    albumId: albumId,
+    albumTitle: albumTitle,
+    folderUri: folderUri,
+    folderLabel: folderLabel,
+  );
+}
+
+/// Pairs that are saved in memory only. The settings store queues its
+/// writes in a static future, which a write left pending in a widget test's
+/// fake time would hold up for every later test.
+class _SavedPairs extends SyncPairsNotifier {
+  final saved = <SyncPair>[];
+
+  @override
+  Future<List<SyncPair>> build() async => const [];
+
+  @override
+  Future<void> save(SyncPair pair) async => saved.add(pair);
+}
+
+/// Writes the first file, then loses the permission.
+class _LosingFolders extends _MemoryFolders {
+  @override
+  Future<String> writeFile(
+    String uri, {
+    required String parentId,
+    required String name,
+    required String sourcePath,
+    String? replaceId,
+  }) async {
+    if (written.isNotEmpty) throw const FolderAccessLost();
+    return super.writeFile(
+      uri,
+      parentId: parentId,
+      name: name,
+      sourcePath: sourcePath,
+      replaceId: replaceId,
+    );
+  }
+}

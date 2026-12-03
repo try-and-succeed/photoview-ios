@@ -18,7 +18,9 @@ import '../widgets/fullscreen_gallery.dart';
 import '../widgets/load_more.dart';
 import '../widgets/media_grid.dart';
 import '../widgets/share_selection.dart';
+import '../sync/sync_folders.dart';
 import 'scanner_screen.dart';
+import 'sync_pairs_screen.dart';
 
 class AlbumScreen extends ConsumerStatefulWidget {
   final String albumId;
@@ -316,6 +318,17 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                     albumTitle: title,
                   ),
                 ),
+                if (ref.watch(syncFoldersProvider).isSupported)
+                  IconButton(
+                    icon: const Icon(Icons.phone_android),
+                    tooltip: l10n.syncTitle,
+                    onPressed: () => openAlbumSync(
+                      context,
+                      ref,
+                      albumId: albumId,
+                      albumTitle: title,
+                    ),
+                  ),
                 if (ref.watch(hasCapabilityProvider(Capability.scanner)))
                   IconButton(
                     icon: const Icon(Icons.radar),

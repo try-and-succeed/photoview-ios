@@ -5,6 +5,7 @@ import '../api/client.dart';
 import '../api/media_files.dart';
 import '../api/session.dart';
 import '../api/trusted_cas.dart';
+import '../sync/sync_folders.dart';
 import 'app_localizations.dart';
 
 /// [error] as a sentence in the app language.
@@ -42,6 +43,8 @@ String describeError(Object? error, AppLocalizations l10n) => switch (error) {
   },
   TimeoutException() => l10n.errorTimeout,
   AccountChangedException() => l10n.errorAccountChanged,
+  FolderAccessLost() => l10n.syncFolderLost,
+  FolderWriteFailed(:final detail) => l10n.syncWriteFailed(detail),
   _ => '$error',
 };
 

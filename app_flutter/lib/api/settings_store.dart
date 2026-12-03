@@ -152,6 +152,24 @@ class SettingsStore {
     ),
   );
 
+  /// The album and folder pairs for copying files onto the phone that were
+  /// made on [serverId], as their JSON records. Per account, because album
+  /// ids are. An unreadable record reads as none.
+  Future<List<Object?>> syncPairs(String serverId) async {
+    final entry = (await _readAll())[serverId];
+    if (entry is! Map<String, dynamic>) return const [];
+
+    final value = entry['syncPairs'];
+    return value is List ? value : const [];
+  }
+
+  /// Stores [pairs] for [serverId]; an empty list removes the entry. Throws
+  /// [StorageUnavailable] like [setSearchResultLimit].
+  Future<void> setSyncPairs(String serverId, List<Object?> pairs) =>
+      _serialized(
+        () => _setEntry(serverId, 'syncPairs', pairs.isEmpty ? null : pairs),
+      );
+
   /// The end of the queue of changes. Static because every instance shares
   /// the same storage record.
   static Future<void> _queue = Future.value();

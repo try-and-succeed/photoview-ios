@@ -94,6 +94,33 @@ $_mediaItemFragment
 $_albumItemFragment
 ''';
 
+/// An album's files for copying them onto the phone: no thumbnails, but the
+/// address and size of every original, and the sub-albums by name.
+const syncAlbumQuery = r'''
+query syncAlbum($albumID: ID!, $limit: Int!, $offset: Int!) {
+  album(id: $albumID) {
+    id
+    title
+    media(paginate: {limit: $limit, offset: $offset}) {
+      id
+      type
+      title
+      downloads {
+        title
+        mediaUrl {
+          url
+          fileSize
+        }
+      }
+    }
+    subAlbums {
+      id
+      title
+    }
+  }
+}
+''';
+
 // Paginated: resolving a thumbnail for every face group at once takes the
 // server well over a minute on a sizeable library.
 const myFacesThumbnailsQuery =

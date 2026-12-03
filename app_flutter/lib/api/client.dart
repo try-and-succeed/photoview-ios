@@ -688,6 +688,28 @@ class PhotoviewClient {
     );
   }
 
+  /// One page of an album's files for copying them onto the phone: each with
+  /// the address and size of its original, and the album's sub-albums.
+  Future<SyncAlbumPage> syncAlbumPage({
+    required String albumId,
+    required int limit,
+    required int offset,
+  }) async {
+    final data = await _query(syncAlbumQuery, {
+      'albumID': albumId,
+      'limit': limit,
+      'offset': offset,
+    });
+    final album = data['album'] as Map<String, dynamic>?;
+    if (album == null) {
+      throw const ApiException(
+        'Album not found',
+        problem: ApiProblem.albumNotFound,
+      );
+    }
+    return SyncAlbumPage.fromJson(album);
+  }
+
   /// The people, named before unnamed, then most photos first — or fewest
   /// first with [fewestFirst], which only a server with
   /// [Capability.faceGroupCountDirection] understands. [withStatus] also asks

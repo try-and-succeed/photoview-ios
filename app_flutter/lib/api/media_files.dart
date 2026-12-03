@@ -293,6 +293,8 @@ String downloadFileName(String mediaTitle, MediaDownload download) {
 
 /// [name] without anything that would make it a path or an invalid file name
 /// on either platform.
+String safeFileName(String name) => _safeName(name);
+
 String _safeName(String name) => name
     .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1F]'), '_')
     .trim()

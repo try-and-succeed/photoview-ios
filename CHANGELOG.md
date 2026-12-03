@@ -7,6 +7,30 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.6.0 (21) — 2026-12-03
+
+### Added
+
+- **Copying albums onto the phone, to have them offline** (Android). The new
+  phone button in an album pairs it with a folder on the phone, picked in
+  the system's folder dialog — on the SD card too, and under Pictures or
+  DCIM the photos show in the gallery as well. Per pair: photos, videos or
+  both; a name filter by the album filter's rule (each word a piece of the
+  file name, all of them); sub-albums or not, each in a folder of its own;
+  and whether files the server no longer has are deleted. Copying only ever
+  goes from the server to the phone, and takes the originals.
+- Before anything changes, the app reads the server and the folder and says
+  what it would copy and how much, and lists every file it would delete:
+  those in the folder that the filter takes and the server does not have,
+  whoever put them there. Files that are neither photos nor videos by their
+  extension are never deleted. Files already there with the server's size
+  are skipped, so a run that was stopped carries on where it stopped; a file
+  whose size changed on the server is copied again.
+- The pairs are remembered on the device for each account, under
+  Settings › Copy to phone, to run again with one tap, to edit or to remove;
+  removing a pair leaves the copied files where they are. A run keeps the
+  screen on while the app is open; it does not go on in the background.
+
 ## 1.5.0 (20) — 2026-12-03
 
 ### Added

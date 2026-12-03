@@ -903,3 +903,62 @@ class PlacesMarker {
     );
   }
 }
+
+/// One file of an album, as copying it onto the phone needs it.
+class SyncMedia {
+  final String title;
+  final MediaType type;
+
+  /// The original's address and size; null when the server offers none.
+  final String? url;
+  final int size;
+
+  const SyncMedia({
+    required this.title,
+    required this.type,
+    required this.url,
+    required this.size,
+  });
+
+  factory SyncMedia.fromJson(Map<String, dynamic> json) {
+    final downloads = (json['downloads'] as List<dynamic>? ?? const [])
+        .map((e) => MediaDownload.fromJson(e as Map<String, dynamic>));
+    final original = downloads
+        .where((d) => d.title.toLowerCase() == 'original' && d.url.isNotEmpty)
+        .firstOrNull;
+    return SyncMedia(
+      title: json['title'] as String? ?? '',
+      type: _mediaTypeFrom(json['type'] as String?),
+      url: original?.url,
+      size: original?.fileSize ?? 0,
+    );
+  }
+}
+
+/// One page of [SyncMedia] of an album, and its sub-albums.
+class SyncAlbumPage {
+  final String title;
+  final List<SyncMedia> media;
+  final List<({String id, String title})> subAlbums;
+
+  const SyncAlbumPage({
+    required this.title,
+    required this.media,
+    required this.subAlbums,
+  });
+
+  factory SyncAlbumPage.fromJson(Map<String, dynamic> json) => SyncAlbumPage(
+    title: json['title'] as String? ?? '',
+    media: [
+      for (final item in json['media'] as List<dynamic>? ?? const [])
+        SyncMedia.fromJson(item as Map<String, dynamic>),
+    ],
+    subAlbums: [
+      for (final album in json['subAlbums'] as List<dynamic>? ?? const [])
+        (
+          id: (album as Map<String, dynamic>)['id'].toString(),
+          title: album['title'] as String? ?? '',
+        ),
+    ],
+  );
+}

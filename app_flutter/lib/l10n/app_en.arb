@@ -1594,6 +1594,271 @@
   "@personMatchesFaceIn": {
     "description": "Screen reader label of a face that will be assigned."
   },
+  "syncTitle": "Copy to phone",
+  "@syncTitle": {
+    "description": "Settings entry, album button tooltip and screen title: copying albums from the server into folders on the phone."
+  },
+  "syncSettingsSubtitle": "Albums kept in folders on this phone, to have them offline",
+  "@syncSettingsSubtitle": {
+    "description": "Below the settings entry for copying albums to the phone."
+  },
+  "syncPairsEmpty": "No album is copied to the phone yet. Open an album and tap “Copy to phone” to choose a folder for it.",
+  "@syncPairsEmpty": {
+    "description": "No album/folder pair exists yet; how to make one."
+  },
+  "syncPairNew": "Copy album to phone",
+  "@syncPairNew": {
+    "description": "Title of the form for a new album/folder pair."
+  },
+  "syncPairEdit": "Edit",
+  "@syncPairEdit": {
+    "description": "Menu entry and form title: edit an album/folder pair."
+  },
+  "syncPairRemove": "Remove",
+  "@syncPairRemove": {
+    "description": "Menu entry and button: forget an album/folder pair."
+  },
+  "syncPairRemoveQuestion": "Stop copying {album} to {folder}? The files already copied stay on the phone.",
+  "@syncPairRemoveQuestion": {
+    "description": "Asks before forgetting an album/folder pair; copied files are kept.",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPairNotSaved": "Could not save: {error}",
+  "@syncPairNotSaved": {
+    "description": "An album/folder pair could not be stored on the device.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPairAlbum": "Album on the server",
+  "@syncPairAlbum": {
+    "description": "Label of the server album of a pair."
+  },
+  "syncPairFolder": "Folder on the phone",
+  "@syncPairFolder": {
+    "description": "Label of the phone folder of a pair."
+  },
+  "syncPairNoFolder": "Tap to choose a folder",
+  "@syncPairNoFolder": {
+    "description": "No folder chosen yet for a pair."
+  },
+  "syncPairPhotos": "Photos",
+  "@syncPairPhotos": {
+    "description": "Switch: copy photos."
+  },
+  "syncPairVideos": "Videos",
+  "@syncPairVideos": {
+    "description": "Switch: copy videos."
+  },
+  "syncPairTypesBoth": "Photos and videos",
+  "@syncPairTypesBoth": {
+    "description": "Summary of a pair that copies photos and videos."
+  },
+  "syncPairNameFilter": "Only files whose name contains",
+  "@syncPairNameFilter": {
+    "description": "Label of the file name filter of a pair."
+  },
+  "syncPairNameFilterHelp": "Each word on its own, and all of them, in any order and case. Empty takes every file.",
+  "@syncPairNameFilterHelp": {
+    "description": "Help below the file name filter: every word must be in the name, as a piece of it."
+  },
+  "syncPairSubAlbums": "With sub-albums",
+  "@syncPairSubAlbums": {
+    "description": "Switch: copy sub-albums too."
+  },
+  "syncPairSubAlbumsHelp": "Each sub-album goes into a folder of its own.",
+  "@syncPairSubAlbumsHelp": {
+    "description": "Below the sub-albums switch."
+  },
+  "syncPairDelete": "Delete what the server no longer has",
+  "@syncPairDelete": {
+    "description": "Switch: delete files on the phone that the server no longer has."
+  },
+  "syncPairDeleteHelp": "Files in the folder that match the filter but are not on the server are deleted, also ones put there by hand. The list is shown before anything is deleted.",
+  "@syncPairDeleteHelp": {
+    "description": "Below the delete switch: what exactly is deleted, and that the list is shown first."
+  },
+  "syncPairDeletes": "deletes missing",
+  "@syncPairDeletes": {
+    "description": "Short marker in the summary of a pair that deletes missing files."
+  },
+  "syncPairNeverRun": "Not copied yet",
+  "@syncPairNeverRun": {
+    "description": "Summary of a pair that has not run yet."
+  },
+  "syncPairLastRun": "Last copied {date}",
+  "@syncPairLastRun": {
+    "description": "Summary: when the pair last ran to the end.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPairNeedFolder": "Choose a folder first.",
+  "@syncPairNeedFolder": {
+    "description": "Saving a pair without a folder."
+  },
+  "syncPairNeedType": "Choose photos, videos or both.",
+  "@syncPairNeedType": {
+    "description": "Saving a pair with neither photos nor videos."
+  },
+  "syncPairSave": "Save",
+  "@syncPairSave": {
+    "description": "Button: store the pair without copying."
+  },
+  "syncPairSaveAndRun": "Save and copy now",
+  "@syncPairSaveAndRun": {
+    "description": "Button: store the pair and start copying."
+  },
+  "syncChooseTitle": "Copy {album} to the phone",
+  "@syncChooseTitle": {
+    "description": "Title of the choice between the pairs of an album and a new folder.",
+    "placeholders": {
+      "album": {
+        "type": "String"
+      }
+    }
+  },
+  "syncChooseNew": "Another folder…",
+  "@syncChooseNew": {
+    "description": "Entry: make a new pair with another folder."
+  },
+  "syncReadingServer": "Reading the server: {albums} albums, {files} files",
+  "@syncReadingServer": {
+    "description": "Progress while the album tree is read from the server.",
+    "placeholders": {
+      "albums": {
+        "type": "int"
+      },
+      "files": {
+        "type": "int"
+      }
+    }
+  },
+  "syncReadingFolder": "Reading the folder on the phone…",
+  "@syncReadingFolder": {
+    "description": "Progress while the phone folder is read."
+  },
+  "syncPlanCopy": "To copy: {count} files, {size}",
+  "@syncPlanCopy": {
+    "description": "What a run would copy; size is formatted like \"12.3 MB\".",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "syncPlanUnchanged": "Already on the phone: {count}",
+  "@syncPlanUnchanged": {
+    "description": "Files already on the phone with the same size.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPlanDelete": "To delete, as the server no longer has them: {count}",
+  "@syncPlanDelete": {
+    "description": "Heading above the list of files a run would delete.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncPlanNothing": "Everything is on the phone already.",
+  "@syncPlanNothing": {
+    "description": "Nothing to copy or delete."
+  },
+  "syncStart": "Start",
+  "@syncStart": {
+    "description": "Button: start copying."
+  },
+  "syncProgressFiles": "{done} of {total} files · {size} of {totalSize}",
+  "@syncProgressFiles": {
+    "description": "Progress of a run.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      },
+      "totalSize": {
+        "type": "String"
+      }
+    }
+  },
+  "syncDone": "Done. Copied: {copied}, deleted: {deleted}",
+  "@syncDone": {
+    "description": "A run went to the end.",
+    "placeholders": {
+      "copied": {
+        "type": "int"
+      },
+      "deleted": {
+        "type": "int"
+      }
+    }
+  },
+  "syncStopped": "Stopped. Copied so far: {copied}, deleted: {deleted}. Starting again carries on where it stopped.",
+  "@syncStopped": {
+    "description": "A run was stopped before the end.",
+    "placeholders": {
+      "copied": {
+        "type": "int"
+      },
+      "deleted": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFailures": "Failed: {count}",
+  "@syncFailures": {
+    "description": "Heading above the files that failed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncFolderLost": "The folder on the phone can no longer be reached. Choose it again.",
+  "@syncFolderLost": {
+    "description": "The permission for the phone folder is gone."
+  },
+  "syncChooseFolderAgain": "Choose folder",
+  "@syncChooseFolderAgain": {
+    "description": "Button: pick the phone folder again."
+  },
+  "syncWriteFailed": "Could not write to the folder: {detail}",
+  "@syncWriteFailed": {
+    "description": "Writing into the phone folder failed.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "syncAgain": "Check again",
+  "@syncAgain": {
+    "description": "Button after a run: compare again."
+  },
   "personReclassifyTitle": "Re-identify?",
   "@personReclassifyTitle": {
     "description": "Title of the preview shown before re-identifying."
