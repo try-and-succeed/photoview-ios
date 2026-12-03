@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:graphql/client.dart';
 
+import '../util/word_filter.dart';
+
 import 'capabilities.dart';
 import 'models.dart';
 import 'queries.dart';
@@ -991,11 +993,23 @@ class PhotoviewClient {
   /// Null leaves them out and the server applies its own default of ten each;
   /// zero means unlimited. Neither is decided here — the caller knows whether
   /// the user set a limit.
+  ///
+  /// Albums are found by every word on its own: "Haus Kueche" finds
+  /// "NebenKuechenkoch im Kellerhausflur", as the album tree's filter does.
+  /// The server knows only one substring, so for more than one word it is
+  /// asked for the albums with the longest of them, and those without all
+  /// the others are dropped here — matched, like the server matches, against
+  /// the title and the path. Photos are still found by the words as typed.
   Future<SearchResults> search(
     String query, {
     int? limitMedia,
     int? limitAlbums,
   }) async {
+    final words = filterWords(query);
+    if (words.length > 1) {
+      return _searchWords(query, words, limitMedia, limitAlbums);
+    }
+
     final data = await _query(mediaSearchQuery, {
       'query': query,
       'limitMedia': limitMedia,
@@ -1005,6 +1019,32 @@ class PhotoviewClient {
     final search = data['search'] as Map<String, dynamic>?;
     if (search == null) return SearchResults(query: query);
     return SearchResults.fromJson(search);
+  }
+
+  /// The most album candidates a search for several words asks for: the
+  /// ceiling a server with a bounded search applies anyway. The words left
+  /// over are checked here, so the server must send every album with the
+  /// longest one, not just the first few.
+  static const _wordSearchCandidates = 1000;
+
+  Future<SearchResults> _searchWords(
+    String query,
+    List<String> words,
+    int? limitMedia,
+    int? limitAlbums,
+  ) async {
+    final data = await _query(wordSearchQuery, {
+      'query': query,
+      'word': mostSelectiveWord(words),
+      'limitMedia': limitMedia,
+      'limitAlbums': _wordSearchCandidates,
+    });
+    return wordSearchResults(
+      query: query,
+      words: words,
+      data: data,
+      limitAlbums: limitAlbums,
+    );
   }
 
   /// Children of each album in [albumIds], keyed by album id.

@@ -134,6 +134,30 @@ void main() {
       expect(_state().rowsFor('nothing matches this'), isEmpty);
     });
 
+    test('needs every word, each anywhere in the title, in any order', () {
+      final state = AlbumTreeState(
+        roots: [
+          _album('1', 'NebenKuechenkoch im Kellerhausflur'),
+          _album('2', 'Haus am See'),
+          _album('3', 'Kueche'),
+        ],
+        children: const {},
+        expanded: const {},
+        loading: const {},
+        errors: const {},
+      );
+
+      expect(state.rowsFor('Haus Kueche').map((r) => r.album.id), ['1']);
+      expect(state.rowsFor('  kueche   HAUS ').map((r) => r.album.id), ['1']);
+      expect(state.rowsFor('haus').map((r) => r.album.id), ['1', '2']);
+    });
+
+    test('a word found only in an ancestor does not count', () {
+      // "Familie" is the parent of "Geburtstage", but each title must hold
+      // every word itself.
+      expect(_state().rowsFor('familie geburtstage'), isEmpty);
+    });
+
     test('a filtered tree is shown open regardless of what was expanded', () {
       // A match three levels down is useless if its ancestors are collapsed.
       final rows = _state().rowsFor('opa');

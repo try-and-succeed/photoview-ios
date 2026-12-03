@@ -7,6 +7,20 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.5.0 (19) — 2026-12-03
+
+### Changed
+
+- **Filtering albums looks for every word on its own.** In the album tree's
+  filter and in the album results of the search, each word typed counts as a
+  piece of the name, and all of them have to be there, in any order and case:
+  "Haus Kueche" finds "NebenKuechenkoch im Kellerhausflur". Before, the words
+  were looked for together, exactly as typed. The search matches the words
+  against an album's name and its folder path, as it did for one word; photos
+  in the search are still found by the words as typed. A search for several
+  words asks the server for the albums with the longest word and narrows them
+  down in the app, so a very common word can take a few seconds.
+
 ## 1.4.0 (18) — 2026-11-29
 
 ### Fixed

@@ -1,3 +1,5 @@
+import '../util/word_filter.dart';
+
 enum MediaType { photo, video }
 
 /// The server's `MediaType` enum spells its values `Photo` and `Video`, not
@@ -797,6 +799,42 @@ class SearchResults {
         .map((e) => AlbumItem.fromJson(e as Map<String, dynamic>))
         .toList(),
     media: (json['media'] as List<dynamic>? ?? const [])
+        .map((e) => MediaItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}
+
+/// The answer to a search for several words (see `wordSearchQuery`): the
+/// photos of the `phrase` half, and the albums of the `word` half that hold
+/// every one of [words] in their title or path, in the server's order.
+///
+/// [limitAlbums] is what the caller would have sent the server: null for its
+/// default of ten, zero or less for no limit. It is applied here, after the
+/// filtering, because the server was asked for all the candidates.
+SearchResults wordSearchResults({
+  required String query,
+  required List<String> words,
+  required Map<String, dynamic> data,
+  required int? limitAlbums,
+}) {
+  final phrase = data['phrase'] as Map<String, dynamic>?;
+  final word = data['word'] as Map<String, dynamic>?;
+  final limit = limitAlbums ?? 10;
+
+  final albums = <AlbumItem>[];
+  for (final raw in word?['albums'] as List<dynamic>? ?? const []) {
+    if (limit > 0 && albums.length >= limit) break;
+    final json = raw as Map<String, dynamic>;
+    final album = AlbumItem.fromJson(json);
+    if (matchesAllWords(words, [album.title, json['filePath'] as String?])) {
+      albums.add(album);
+    }
+  }
+
+  return SearchResults(
+    query: query,
+    albums: albums,
+    media: (phrase?['media'] as List<dynamic>? ?? const [])
         .map((e) => MediaItem.fromJson(e as Map<String, dynamic>))
         .toList(),
   );

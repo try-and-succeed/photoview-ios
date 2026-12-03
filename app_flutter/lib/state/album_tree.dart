@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/capabilities.dart';
 import '../api/models.dart';
+import '../util/word_filter.dart';
 import 'auth.dart';
 import 'capabilities.dart';
 import 'stale_response_guard.dart';
@@ -92,8 +93,10 @@ class AlbumTreeState {
     final all = roots;
     if (all == null) return const [];
 
-    final needle = filter.trim().toLowerCase();
-    final filtering = needle.isNotEmpty;
+    // Every word on its own, all of them required: "Haus Kueche" finds
+    // "NebenKuechenkoch im Kellerhausflur".
+    final words = filterWords(filter);
+    final filtering = words.isNotEmpty;
 
     // Each level builds its own list and hands it up. The earlier version
     // appended into one shared list and then copied each subtree out of it and
@@ -112,8 +115,7 @@ class AlbumTreeState {
 
         // A row survives the filter if it matches, or if anything under it
         // does — otherwise a match would be unreachable.
-        final matches =
-            !filtering || album.title.toLowerCase().contains(needle);
+        final matches = !filtering || matchesAllWords(words, [album.title]);
 
         if (matches || subtree.isNotEmpty) {
           rows.add(

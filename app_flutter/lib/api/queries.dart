@@ -580,6 +580,33 @@ $_albumItemFragment
 $_mediaItemFragment
 ''';
 
+/// A search for several words, in one round trip.
+///
+/// The server looks for its query as one substring, so "Haus Kueche" would
+/// only find albums with exactly that in them. `phrase` keeps that search
+/// for the photos, as before; `word` asks for the albums with just the most
+/// selective word, together with their path on the server, for the client to
+/// keep those that hold every word (see `PhotoviewClient.search`). Each alias
+/// asks for a single item of the half it does not use.
+const wordSearchQuery =
+    '''
+query wordSearch(\$query: String!, \$word: String!, \$limitMedia: Int, \$limitAlbums: Int!) {
+  phrase: search(query: \$query, limitMedia: \$limitMedia, limitAlbums: 1) {
+    media {
+      ...MediaItem
+    }
+  }
+  word: search(query: \$word, limitMedia: 1, limitAlbums: \$limitAlbums) {
+    albums {
+      ...AlbumItem
+      filePath
+    }
+  }
+}
+$_albumItemFragment
+$_mediaItemFragment
+''';
+
 /// Children of many albums in one round trip.
 ///
 /// `Album` has no `children` field of its own — verified against a live
