@@ -72,7 +72,14 @@ class _FakeFetcher extends MediaFileFetcher {
     if (cancellation?.isCancelled ?? false) {
       throw const DownloadCancelledException();
     }
-    if (failFor.contains(url)) throw const ApiException('nope');
+    // What the server answers for a file it no longer finds on its disk.
+    if (failFor.contains(url)) {
+      throw const ApiException(
+        'The server returned HTTP 500: internal server error',
+        problem: ApiProblem.httpStatus,
+        detail: '500: internal server error',
+      );
+    }
 
     // Written synchronously: real async I/O never completes inside a widget
     // test's fake clock, so the loop would stop after the first file.
@@ -258,7 +265,39 @@ void main() {
     await _shareAndWait(tester);
 
     expect(shared.single, hasLength(3), reason: 'three of four still go');
-    expect(find.textContaining('Could not be fetched: 1'), findsOneWidget);
+    expect(
+      find.text(
+        'Could not be fetched: 1. Left out of the share. '
+        'The server returned HTTP 500: internal server error.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('when nothing could be fetched, the message says why', (
+    tester,
+  ) async {
+    await _openAlbum(
+      tester,
+      temp: temp,
+      shared: shared,
+      failFor: {'/api/photo/original-0.jpg', '/api/photo/original-2.jpg'},
+    );
+
+    await _longPressTile(tester, 0);
+    await tester.tap(find.byType(MediaThumbnail).at(2));
+    await tester.pumpAndSettle();
+
+    await _shareAndWait(tester);
+
+    expect(shared, isEmpty);
+    expect(
+      find.text(
+        'Nothing could be fetched, so there is nothing to send. '
+        'The server returned HTTP 500: internal server error.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a share sheet that refuses is reported, not swallowed', (

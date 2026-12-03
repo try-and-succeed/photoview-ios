@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.6.0 (21) — 2026-12-03
+## 1.6.0 (22) — 2026-12-03
 
 ### Added
 
@@ -30,6 +30,14 @@ shows the running version under Settings › Info.
   Settings › Copy to phone, to run again with one tap, to edit or to remove;
   removing a pair leaves the copied files where they are. A run keeps the
   screen on while the app is open; it does not go on in the background.
+
+### Changed
+
+- **Sharing ticked photos says why a photo could not be fetched.** The
+  message that some or all of them could not be fetched now names the
+  reason for the first one, such as "The server returned HTTP 500: internal
+  server error." — what a server answers for a photo whose file is no longer
+  where it was scanned. Before, it only said that nothing could be fetched.
 
 ## 1.5.0 (20) — 2026-12-03
 
