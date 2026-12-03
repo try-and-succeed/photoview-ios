@@ -7,7 +7,22 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.5.0 (19) — 2026-12-03
+## 1.5.0 (20) — 2026-12-03
+
+### Added
+
+- **Unnamed faces that look like a person, from the person's page.** The
+  new menu (⋮) on a person's page has "Find matching unnamed faces": every
+  unnamed person is compared with the confirmed faces of everybody, and the
+  faces where this person wins the vote are shown — a face that looks more
+  like somebody else is not offered. All start out ticked; tap a face to
+  leave it out, hold it to see its photo, and assign the rest to the person
+  in one go, which also confirms them. Nothing changes before that. The
+  server checks the unnamed people in portions of 300, and the faces found
+  appear while the rest are still compared; with about 1,800 unnamed people
+  the whole run takes a minute and a half. A person without a confirmed
+  face has nothing to compare with, and the screen says so. "Re-identify"
+  moved into the same menu.
 
 ### Changed
 

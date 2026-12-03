@@ -826,6 +826,40 @@ class PhotoviewClient {
         : ReclassifyResult.fromJson(result);
   }
 
+  /// The ids of every unnamed group, in the server's order: most photos
+  /// first.
+  Future<List<String>> unlabeledFaceGroupIds() async {
+    final data = await _query(faceGroupIdsQuery);
+    return [
+      for (final group in data['myFaceGroups'] as List<dynamic>? ?? const [])
+        if (group is Map<String, dynamic> &&
+            ((group['label'] as String?)?.trim() ?? '').isEmpty)
+          group['id'].toString(),
+    ];
+  }
+
+  /// The unconfirmed faces of [candidateGroupIds] that look most like
+  /// [personId] — a dry run of the re-identification over those groups,
+  /// narrowed to the faces it would hand to that person. Nothing changes.
+  ///
+  /// With the re-identification's long timeout: the server checks each group
+  /// it is handed on its own, which takes it a while for a few hundred.
+  Future<List<MergeFace>> facesMatching(
+    String personId,
+    List<String> candidateGroupIds,
+  ) async {
+    if (candidateGroupIds.isEmpty) return const [];
+    final data = await _mutate(
+      faceMatchesMutation,
+      {'faceGroupIDs': candidateGroupIds},
+      reclassifyTimeout,
+    );
+    return faceMatchesFrom(
+      data['reclassifyFaceGroups'] as Map<String, dynamic>?,
+      personId,
+    );
+  }
+
   /// Proposals to join unnamed groups whose faces look alike, largest first —
   /// or, unless [dryRun], merges every one of them, as the server works them
   /// out again at that moment, and returns what it merged.

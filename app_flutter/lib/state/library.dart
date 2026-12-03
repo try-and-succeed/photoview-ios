@@ -657,6 +657,19 @@ class FaceActions {
     return label;
   }
 
+  /// The ids of every unnamed group, most photos first: the candidates for
+  /// [matchesFor].
+  Future<List<String>> unlabeledGroupIds() =>
+      _ref.requireClient.unlabeledFaceGroupIds();
+
+  /// The unconfirmed faces of [candidateGroupIds] that look most like
+  /// [personId]'s confirmed faces. A dry run: nothing changes. Assigning
+  /// them is [moveFaces].
+  Future<List<MergeFace>> matchesFor(
+    String personId,
+    List<String> candidateGroupIds,
+  ) => _ref.requireClient.facesMatching(personId, candidateGroupIds);
+
   /// The server's proposals to join unnamed groups that look alike. A dry
   /// run: nothing changes.
   Future<List<MergeProposal>> mergeProposals() =>

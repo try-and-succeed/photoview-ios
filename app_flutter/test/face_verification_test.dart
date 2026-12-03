@@ -164,6 +164,14 @@ Future<void> _openPerson(
   await tester.pumpAndSettle();
 }
 
+/// Opens the menu on a person's page and picks [entry] from it.
+Future<void> _menu(WidgetTester tester, String entry) async {
+  await tester.tap(find.byTooltip('Show menu'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(entry));
+  await tester.pumpAndSettle();
+}
+
 /// Three photos: one confirmed, one waiting for review, one neither — the
 /// first of them with two faces of the person on it.
 final _three = [
@@ -180,7 +188,7 @@ void main() {
       await _openPerson(tester, client, supported: false);
 
       expect(find.byType(ChoiceChip), findsNothing);
-      expect(find.byTooltip('Re-identify'), findsNothing);
+      expect(find.byTooltip('Show menu'), findsNothing);
       expect(client.photoFetches, everyElement(isFalse));
     });
 
@@ -327,7 +335,7 @@ void main() {
         final c = client();
         await _openPerson(tester, c);
 
-        await tester.tap(find.byTooltip('Re-identify'));
+        await _menu(tester, 'Re-identify');
         await tester.pumpAndSettle();
 
         expect(c.reclassifyRuns, [true]);
@@ -353,7 +361,7 @@ void main() {
         final c = client();
         await _openPerson(tester, c);
 
-        await tester.tap(find.byTooltip('Re-identify'));
+        await _menu(tester, 'Re-identify');
         await tester.pumpAndSettle();
         await tester.tap(find.widgetWithText(FilledButton, 'Re-identify'));
         await tester.pumpAndSettle();
@@ -369,7 +377,7 @@ void main() {
         final c = _VerifyClient(photos: _three);
         await _openPerson(tester, c);
 
-        await tester.tap(find.byTooltip('Re-identify'));
+        await _menu(tester, 'Re-identify');
         await tester.pumpAndSettle();
 
         expect(c.reclassifyRuns, [true]);

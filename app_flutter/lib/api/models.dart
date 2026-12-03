@@ -411,6 +411,31 @@ class MergeFace {
       FaceGroup(id: groupId, rectangle: rectangle, thumbnail: thumbnail);
 }
 
+/// The faces of a dry-run re-identification (see `faceMatchesMutation`) that
+/// would go to [personId], each as a [MergeFace] in the group it is in now.
+///
+/// One face per photo: the server keeps a face away from a person already on
+/// its photo, but it is asked in portions, and two faces of one photo in
+/// different portions could both be offered.
+List<MergeFace> faceMatchesFrom(Map<String, dynamic>? json, String personId) {
+  final faces = <MergeFace>[];
+  final photos = <String>{};
+  for (final change in json?['changes'] as List<dynamic>? ?? const []) {
+    if (change is! Map<String, dynamic>) continue;
+    final to = change['to'] as Map<String, dynamic>?;
+    if (to?['id']?.toString() != personId) continue;
+    final from = change['from'] as Map<String, dynamic>? ?? const {};
+    final raw = change['imageFace'] as Map<String, dynamic>? ?? const {};
+    final face = MergeFace.fromJson({
+      ...raw,
+      'faceGroup': {'id': from['id']},
+    });
+    if (face.mediaId.isNotEmpty && !photos.add(face.mediaId)) continue;
+    faces.add(face);
+  }
+  return faces;
+}
+
 /// The server's proposal to join unnamed groups whose faces look alike:
 /// [sourceGroupIds] go into [destinationId].
 ///

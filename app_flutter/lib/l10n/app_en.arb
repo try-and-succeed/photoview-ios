@@ -1506,6 +1506,94 @@
   "@personReclassifyNothing": {
     "description": "Re-identifying was asked for, but the person has no unconfirmed faces."
   },
+  "personMatchesFind": "Find matching unnamed faces",
+  "@personMatchesFind": {
+    "description": "Menu entry on a person's page: opens the unnamed faces that look like this person."
+  },
+  "personMatchesTitle": "Matching unnamed faces",
+  "@personMatchesTitle": {
+    "description": "Title of the screen with the unnamed faces that look like a person."
+  },
+  "personMatchesProgress": "Unnamed people compared: {done} of {total}",
+  "@personMatchesProgress": {
+    "description": "Progress while the unnamed people are compared with the person, in portions.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "personMatchesSlow": "The server checks every unnamed person; with many of them this takes a minute or two. Faces show up as they are found.",
+  "@personMatchesSlow": {
+    "description": "Below the progress: why it takes long, and that faces appear before it ends."
+  },
+  "personMatchesHint": "These unnamed faces look most like the confirmed faces of {name}. Tap a face to leave it out; hold it to see its photo.",
+  "@personMatchesHint": {
+    "description": "Above the faces found: what they are, and how to leave one out or see its photo.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personMatchesNone": "No unnamed face looks like {name}.",
+  "@personMatchesNone": {
+    "description": "All unnamed people were compared and no face looks like the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personMatchesNeedConfirmed": "Only confirmed faces of {name} are compared, and there are none yet. Confirm some of the photos first.",
+  "@personMatchesNeedConfirmed": {
+    "description": "The person has no confirmed face, so there is nothing to compare with.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "personMatchesAssign": "Assign to {name}: {count}",
+  "@personMatchesAssign": {
+    "description": "Button that moves the ticked faces to the person (which confirms them). The number is last so no language has to inflect around it.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personMatchesAssigned": "Faces assigned to {name}: {count}",
+  "@personMatchesAssigned": {
+    "description": "How many faces were moved to the person.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "personMatchesAssignFailed": "Could not assign the faces: {error}",
+  "@personMatchesAssignFailed": {
+    "description": "Moving the faces to the person failed.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "personMatchesFaceIn": "Face to assign",
+  "@personMatchesFaceIn": {
+    "description": "Screen reader label of a face that will be assigned."
+  },
   "personReclassifyTitle": "Re-identify?",
   "@personReclassifyTitle": {
     "description": "Title of the preview shown before re-identifying."

@@ -284,6 +284,55 @@ mutation reclassifyFaceGroups($faceGroupIDs: [ID!]!, $dryRun: Boolean!) {
 }
 ''';
 
+/// Every group's id and name, nothing else: what finding the unnamed ones
+/// takes. Without pages and without a thumbnail or count, which is what
+/// makes the list of people slow — a couple of thousand groups come back in
+/// a fifth of a second.
+const faceGroupIdsQuery = r'''
+query faceGroupIds {
+  myFaceGroups {
+    id
+    label
+  }
+}
+''';
+
+/// [reclassifyFaceGroupsMutation] as a dry run only, asking for each face's
+/// rectangle and photo, to show the faces that would move as faces. Nothing
+/// changes on the server. No counts and no `imageFaceCount`, for the reason
+/// given there.
+const faceMatchesMutation = r'''
+mutation faceMatches($faceGroupIDs: [ID!]!) {
+  reclassifyFaceGroups(faceGroupIDs: $faceGroupIDs, dryRun: true) {
+    changes {
+      imageFace {
+        id
+        rectangle {
+          minX
+          maxX
+          minY
+          maxY
+        }
+        media {
+          id
+          thumbnail {
+            url
+            width
+            height
+          }
+        }
+      }
+      from {
+        id
+      }
+      to {
+        id
+      }
+    }
+  }
+}
+''';
+
 /// Flags faces for review, or clears the flag, leaving everything else about
 /// them as it is.
 const setImageFacesNeedsReviewMutation = r'''
