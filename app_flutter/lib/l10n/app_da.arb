@@ -59,6 +59,7 @@
   "timelineEmpty": "Ingen medier i din tidslinje endnu",
   "albumsTitle": "Mine albums",
   "albumsTreeTooltip": "Albumtræ",
+  "albumsScanRootTooltip": "Scan øverste niveau for nye mapper",
   "albumsEmpty": "Ingen albums fundet",
   "albumScanStarted": "Scanner dette album og dets underalbums.",
   "actionShow": "Vis",

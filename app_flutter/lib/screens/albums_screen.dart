@@ -7,6 +7,7 @@ import '../state/capabilities.dart';
 import '../state/library.dart';
 import '../widgets/scrollable_view.dart';
 import '../widgets/album_grid.dart';
+import '../widgets/album_scan.dart';
 import '../widgets/async_states.dart';
 import 'album_tree_screen.dart';
 import 'search_screen.dart';
@@ -24,6 +25,15 @@ class AlbumsScreen extends ConsumerWidget {
     // other's read — and it means "show the tree sidebar" in the web client,
     // which is not obviously a statement about a phone.
     final showTree = ref.watch(hasCapabilityProvider(Capability.albumTree));
+
+    // The root album this list leaves out, if there is one — the only way to
+    // take in a folder made at the top of the root path. Absent while it is
+    // being found and when finding it failed: the list works without it, and
+    // pulling it down asks again.
+    final canScan = ref.watch(hasCapabilityProvider(Capability.scanner));
+    final hiddenRoot = canScan
+        ? ref.watch(hiddenRootAlbumProvider).valueOrNull
+        : null;
 
     return Scaffold(
       body: RefreshIndicator(
@@ -48,6 +58,12 @@ class AlbumsScreen extends ConsumerWidget {
                     icon: const Icon(Icons.account_tree_outlined),
                     tooltip: AppLocalizations.of(context).albumsTreeTooltip,
                     onPressed: () => showAlbumTree(context),
+                  ),
+                if (hiddenRoot != null)
+                  IconButton(
+                    icon: const Icon(Icons.radar),
+                    tooltip: AppLocalizations.of(context).albumsScanRootTooltip,
+                    onPressed: () => askAlbumScan(context, ref, hiddenRoot.id),
                   ),
                 IconButton(
                   icon: const Icon(Icons.search),

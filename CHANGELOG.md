@@ -7,6 +7,20 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.7.0 (23) — 2026-12-04
+
+### Added
+
+- **Scanning in a folder made at the top of the library.** With a single
+  root path the server lists that album's sub-albums instead of the album
+  itself, so it could never be opened in the app, and a new folder at the
+  top of the root path could only be taken in from the web interface. The
+  album list now has a scan button for that root album, with the same
+  choice as in an album: only what is new — the new folders, without going
+  through the albums already there — or everything. It shows only where the
+  server has the scanner and there is such a hidden root album; with
+  several root paths each of them is listed and scans on its own.
+
 ## 1.6.0 (22) — 2026-12-03
 
 ### Added

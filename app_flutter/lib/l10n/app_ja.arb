@@ -59,6 +59,7 @@
   "timelineEmpty": "タイムラインにはまだメディアがありません",
   "albumsTitle": "マイアルバム",
   "albumsTreeTooltip": "アルバムツリー",
+  "albumsScanRootTooltip": "最上位の新しいフォルダーをスキャン",
   "albumsEmpty": "アルバムが見つかりません",
   "albumScanStarted": "このアルバムとサブアルバムをスキャンしています。",
   "actionShow": "表示",

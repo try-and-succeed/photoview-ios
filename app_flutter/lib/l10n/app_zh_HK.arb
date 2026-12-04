@@ -59,6 +59,7 @@
   "timelineEmpty": "尚未有任何相片或影片",
   "albumsTitle": "我的相簿",
   "albumsTreeTooltip": "相簿樹狀圖",
+  "albumsScanRootTooltip": "掃描最上層的新資料夾",
   "albumsEmpty": "找不到相簿",
   "albumScanStarted": "正在掃描此相簿及其子相簿。",
   "actionShow": "查看",

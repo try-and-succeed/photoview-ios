@@ -59,6 +59,7 @@
   "timelineEmpty": "Na osi czasu nie ma jeszcze multimediów",
   "albumsTitle": "Moje albumy",
   "albumsTreeTooltip": "Drzewo albumów",
+  "albumsScanRootTooltip": "Skanuj najwyższy poziom w poszukiwaniu nowych folderów",
   "albumsEmpty": "Nie znaleziono albumów",
   "albumScanStarted": "Skanowanie tego albumu i jego podalbumów.",
   "actionShow": "Pokaż",

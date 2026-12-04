@@ -59,6 +59,7 @@
   "timelineEmpty": "Noch keine Fotos oder Videos vorhanden",
   "albumsTitle": "Meine Alben",
   "albumsTreeTooltip": "Albumbaum",
+  "albumsScanRootTooltip": "Oberste Ebene nach neuen Ordnern scannen",
   "albumsEmpty": "Keine Alben gefunden",
   "albumScanStarted": "Dieses Album und seine Unteralben werden gescannt.",
   "actionShow": "Anzeigen",

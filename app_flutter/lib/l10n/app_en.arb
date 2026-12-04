@@ -305,6 +305,10 @@
   "@albumsTreeTooltip": {
     "description": "Tooltip of the button that opens the album hierarchy as a tree."
   },
+  "albumsScanRootTooltip": "Scan the top level for new folders",
+  "@albumsScanRootTooltip": {
+    "description": "Tooltip of the album list button that scans the root album, which the list itself does not show, for folders that are not albums yet."
+  },
   "albumsEmpty": "No albums found",
   "@albumsEmpty": {
     "description": "The user has no albums."

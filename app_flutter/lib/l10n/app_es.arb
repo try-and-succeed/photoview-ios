@@ -59,6 +59,7 @@
   "timelineEmpty": "Todavía no hay fotos ni vídeos",
   "albumsTitle": "Mis álbumes",
   "albumsTreeTooltip": "Árbol de álbumes",
+  "albumsScanRootTooltip": "Buscar carpetas nuevas en el nivel superior",
   "albumsEmpty": "No se encontraron álbumes",
   "albumScanStarted": "Escaneando este álbum y sus subálbumes.",
   "actionShow": "Ver",

@@ -59,6 +59,7 @@
   "timelineEmpty": "时间线中还没有媒体",
   "albumsTitle": "我的相册",
   "albumsTreeTooltip": "相册树",
+  "albumsScanRootTooltip": "扫描顶层的新文件夹",
   "albumsEmpty": "未找到相册",
   "albumScanStarted": "正在扫描此相册及其子相册。",
   "actionShow": "查看",

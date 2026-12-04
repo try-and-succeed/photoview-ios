@@ -59,6 +59,7 @@
   "timelineEmpty": "Пока нет фотографий и видео",
   "albumsTitle": "Мои альбомы",
   "albumsTreeTooltip": "Дерево альбомов",
+  "albumsScanRootTooltip": "Искать новые папки на верхнем уровне",
   "albumsEmpty": "Альбомы не найдены",
   "albumScanStarted": "Сканирование этого альбома и вложенных альбомов.",
   "actionShow": "Показать",

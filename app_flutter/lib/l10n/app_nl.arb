@@ -59,6 +59,7 @@
   "timelineEmpty": "Nog geen media in je tijdlijn",
   "albumsTitle": "Mijn albums",
   "albumsTreeTooltip": "Albumstructuur",
+  "albumsScanRootTooltip": "Bovenste niveau scannen op nieuwe mappen",
   "albumsEmpty": "Geen albums gevonden",
   "albumScanStarted": "Dit album en de onderliggende albums worden gescand.",
   "actionShow": "Tonen",

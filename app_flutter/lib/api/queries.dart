@@ -76,6 +76,28 @@ query myAlbums {
 $_albumItemFragment
 ''';
 
+/// The album an album sits in, and those of its ancestors the user owns.
+///
+/// With a single root path the server leaves the root album itself out of
+/// [myAlbumsQuery] and lists its sub-albums instead, so this is the only way
+/// to reach it. `path` is asked for alongside because `parentAlbum` is not
+/// checked for ownership: a parent the user does not own is left out of
+/// `path`, and that tells it apart from the hidden root.
+const albumParentQuery = r'''
+query albumParent($albumID: ID!) {
+  album(id: $albumID) {
+    id
+    parentAlbum {
+      id
+      title
+    }
+    path {
+      id
+    }
+  }
+}
+''';
+
 const singleAlbumQuery =
     '''
 query albumViewSingleAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!) {

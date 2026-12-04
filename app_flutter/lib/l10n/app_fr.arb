@@ -59,6 +59,7 @@
   "timelineEmpty": "Aucune photo ni vidéo pour l'instant",
   "albumsTitle": "Mes albums",
   "albumsTreeTooltip": "Arborescence des albums",
+  "albumsScanRootTooltip": "Rechercher de nouveaux dossiers au niveau supérieur",
   "albumsEmpty": "Aucun album trouvé",
   "albumScanStarted": "Analyse de cet album et de ses sous-albums.",
   "actionShow": "Afficher",

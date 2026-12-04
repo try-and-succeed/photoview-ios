@@ -14,6 +14,25 @@ final myAlbumsProvider = FutureProvider<List<AlbumItem>>(
   (ref) => ref.guarded((c) => c.myAlbums()),
 );
 
+/// The album of the user's root path, when the album list leaves it out.
+///
+/// With a single root path the server lists that album's sub-albums rather
+/// than the album itself, so it can never be opened, and a folder made at
+/// the top of the root path could not be scanned in from the app. The first
+/// listed album's parent is that root: all of them share it. With several
+/// root paths the listed albums are the roots themselves, they have no
+/// parent the user owns, and this is null — each of them opens and scans
+/// on its own.
+///
+/// Waits for the album list rather than asking alongside it, and only asks
+/// about one album, so a library of thousands costs one small request more.
+final hiddenRootAlbumProvider = FutureProvider<AlbumRef?>((ref) async {
+  final albums = await ref.watch(myAlbumsProvider.future);
+  if (albums.isEmpty) return null;
+
+  return ref.guardedRead((c) => c.ownedParentAlbum(albums.first.id));
+});
+
 /// Face groups are fetched in small pages: the server resolves a thumbnail per
 /// group, which is slow enough that asking for all of them at once times out.
 const _faceGroupPageSize = 40;

@@ -658,6 +658,25 @@ class PhotoviewClient {
         .toList();
   }
 
+  /// The album [albumId] sits in, if the user owns it; otherwise null.
+  ///
+  /// See [albumParentQuery]: a parent missing from the album's own `path` is
+  /// someone else's, and is not offered as the user's to scan.
+  Future<AlbumRef?> ownedParentAlbum(String albumId) async {
+    final data = await _query(albumParentQuery, {'albumID': albumId});
+    final album = data['album'] as Map<String, dynamic>?;
+    final parent = album?['parentAlbum'] as Map<String, dynamic>?;
+    if (parent == null) return null;
+
+    final parentId = parent['id']?.toString();
+    final owned = (album?['path'] as List<dynamic>? ?? const [])
+        .map((e) => (e as Map<String, dynamic>)['id']?.toString())
+        .contains(parentId);
+    if (parentId == null || !owned) return null;
+
+    return AlbumRef(id: parentId, title: parent['title'] as String? ?? '');
+  }
+
   Future<AlbumPage> album({
     required String albumId,
     required int limit,

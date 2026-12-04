@@ -59,6 +59,7 @@
   "timelineEmpty": "У хронології ще немає медіафайлів",
   "albumsTitle": "Мої альбоми",
   "albumsTreeTooltip": "Дерево альбомів",
+  "albumsScanRootTooltip": "Шукати нові папки на верхньому рівні",
   "albumsEmpty": "Альбомів не знайдено",
   "albumScanStarted": "Сканування цього альбому та вкладених альбомів.",
   "actionShow": "Показати",

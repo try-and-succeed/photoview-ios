@@ -59,6 +59,7 @@
   "timelineEmpty": "Oraindik ez dago edukirik zure denbora-lerroan",
   "albumsTitle": "Nire albumak",
   "albumsTreeTooltip": "Albumen zuhaitza",
+  "albumsScanRootTooltip": "Goiko mailan karpeta berriak eskaneatu",
   "albumsEmpty": "Ez da albumik aurkitu",
   "albumScanStarted": "Album hau eta bere azpialbumak eskaneatzen.",
   "actionShow": "Erakutsi",

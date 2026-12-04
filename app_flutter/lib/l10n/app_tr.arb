@@ -59,6 +59,7 @@
   "timelineEmpty": "Zaman çizelgenizde henüz medya yok",
   "albumsTitle": "Albümlerim",
   "albumsTreeTooltip": "Albüm ağacı",
+  "albumsScanRootTooltip": "Üst düzeyde yeni klasörleri tara",
   "albumsEmpty": "Albüm bulunamadı",
   "albumScanStarted": "Bu albüm ve alt albümleri taranıyor.",
   "actionShow": "Göster",
