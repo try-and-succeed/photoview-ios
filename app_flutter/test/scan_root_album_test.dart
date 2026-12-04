@@ -64,6 +64,7 @@ void main() {
       WidgetTester tester, {
       required AlbumRef? root,
       bool scanner = true,
+      bool onlyNew = true,
     }) async {
       final client = _LibraryClient(root: root);
       await tester.pumpWidget(
@@ -76,7 +77,9 @@ void main() {
                 Capability.scanner: scanner
                     ? CapabilityState.supported
                     : CapabilityState.unsupported,
-                Capability.scanAlbumNewSubAlbums: CapabilityState.supported,
+                Capability.scanAlbumNewSubAlbums: onlyNew
+                    ? CapabilityState.supported
+                    : CapabilityState.unsupported,
               }),
             ),
           ],
@@ -87,21 +90,51 @@ void main() {
       return client;
     }
 
-    final scanRoot = find.byTooltip('Scan the top level for new folders');
+    final scanRoot = find.byTooltip('Scan the top level');
+    final scanRootNew = find.byTooltip(
+      'Take in only new folders at the top level',
+    );
+    const root = AlbumRef(id: '1', title: 'photos');
 
-    testWidgets('scans the root album it leaves out', (tester) async {
-      final client = await open(
-        tester,
-        root: const AlbumRef(id: '1', title: 'photos'),
-      );
+    testWidgets('scans the root album it leaves out, after asking', (
+      tester,
+    ) async {
+      final client = await open(tester, root: root);
 
       expect(client.parentsAskedFor, ['11']);
       await tester.tap(scanRoot);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Only what is new'));
+      await tester.tap(find.text('Everything'));
       await tester.pumpAndSettle();
 
+      expect(client.scans, [(albumId: '1', onlyNew: false)]);
+    });
+
+    testWidgets('takes in the new folders at the top in one tap', (
+      tester,
+    ) async {
+      final client = await open(tester, root: root);
+
+      await tester.tap(scanRootNew);
+      await tester.pumpAndSettle();
+
+      // No choice in between: the scan of everything is a tap on the other
+      // button away, not a slip of the finger in this one.
+      expect(find.text('Everything'), findsNothing);
       expect(client.scans, [(albumId: '1', onlyNew: true)]);
+      expect(
+        find.text('Scanning this album and its new folders.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a server without the quick scan has only the full one', (
+      tester,
+    ) async {
+      await open(tester, root: root, onlyNew: false);
+
+      expect(scanRootNew, findsNothing);
+      expect(scanRoot, findsOneWidget);
     });
 
     testWidgets('offers nothing when the listed albums are the roots', (
@@ -110,18 +143,16 @@ void main() {
       await open(tester, root: null);
 
       expect(scanRoot, findsNothing);
+      expect(scanRootNew, findsNothing);
     });
 
     testWidgets('offers nothing on a server without the scanner', (
       tester,
     ) async {
-      final client = await open(
-        tester,
-        root: const AlbumRef(id: '1', title: 'photos'),
-        scanner: false,
-      );
+      final client = await open(tester, root: root, scanner: false);
 
       expect(scanRoot, findsNothing);
+      expect(scanRootNew, findsNothing);
       expect(client.parentsAskedFor, isEmpty);
     });
   });

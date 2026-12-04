@@ -34,6 +34,9 @@ class AlbumsScreen extends ConsumerWidget {
     final hiddenRoot = canScan
         ? ref.watch(hiddenRootAlbumProvider).valueOrNull
         : null;
+    final canScanNew = ref.watch(
+      hasCapabilityProvider(Capability.scanAlbumNewSubAlbums),
+    );
 
     return Scaffold(
       body: RefreshIndicator(
@@ -58,6 +61,18 @@ class AlbumsScreen extends ConsumerWidget {
                     icon: const Icon(Icons.account_tree_outlined),
                     tooltip: AppLocalizations.of(context).albumsTreeTooltip,
                     onPressed: () => showAlbumTree(context),
+                  ),
+                // The usual reason to scan the root: a folder was made at the
+                // top. One tap, beside the button with the choice, because
+                // that choice's other answer rescans the whole library.
+                if (hiddenRoot != null && canScanNew)
+                  IconButton(
+                    icon: const Icon(Icons.create_new_folder_outlined),
+                    tooltip: AppLocalizations.of(
+                      context,
+                    ).albumsScanRootNewTooltip,
+                    onPressed: () =>
+                        scanNewSubAlbums(context, ref, hiddenRoot.id),
                   ),
                 if (hiddenRoot != null)
                   IconButton(

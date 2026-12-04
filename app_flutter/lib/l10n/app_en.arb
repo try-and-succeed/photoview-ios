@@ -305,9 +305,13 @@
   "@albumsTreeTooltip": {
     "description": "Tooltip of the button that opens the album hierarchy as a tree."
   },
-  "albumsScanRootTooltip": "Scan the top level for new folders",
+  "albumsScanRootTooltip": "Scan the top level",
   "@albumsScanRootTooltip": {
-    "description": "Tooltip of the album list button that scans the root album, which the list itself does not show, for folders that are not albums yet."
+    "description": "Tooltip of the album list button that scans the root album, which the list itself does not show, asking first whether only what is new or everything."
+  },
+  "albumsScanRootNewTooltip": "Take in only new folders at the top level",
+  "@albumsScanRootNewTooltip": {
+    "description": "Tooltip of the album list button that, without asking, scans the root album for its own photos and the folders that are not albums yet."
   },
   "albumsEmpty": "No albums found",
   "@albumsEmpty": {

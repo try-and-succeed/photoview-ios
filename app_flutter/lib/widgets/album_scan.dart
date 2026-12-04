@@ -62,6 +62,18 @@ Future<void> askAlbumScan(
   await _scan(context, ref, albumId, onlyNewSubAlbums: onlyNew);
 }
 
+/// Takes in only what is new in [albumId] — its own photos, and the folders
+/// that are not albums yet — without asking first.
+///
+/// For the root album, where the choice of [askAlbumScan] has one answer
+/// that is nearly always wanted and one that rescans the whole library. Only
+/// offered where the server has [Capability.scanAlbumNewSubAlbums].
+Future<void> scanNewSubAlbums(
+  BuildContext context,
+  WidgetRef ref,
+  String albumId,
+) => _scan(context, ref, albumId, onlyNewSubAlbums: true);
+
 /// Starts a scan and points the user at the queue.
 ///
 /// What gets queued are the album's sub-albums, so the queue will usually
