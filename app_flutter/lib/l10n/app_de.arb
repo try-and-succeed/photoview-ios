@@ -222,6 +222,7 @@
   "scannerRunning": "Wird gescannt",
   "scannerQueued": "Wartet",
   "scannerJobsLeft": "Aufträge übrig: {total} · Wird gescannt: {running} · Wartet: {queued}",
+  "scannerFindingFolders": "Der Server ermittelt die Ordner für den Scan …",
   "scannerBusy": "Beschäftigt",
   "scannerStoppedJobs": "Gestoppte Aufträge: {count}.",
   "scannerRefreshFailed": "Aktualisierung fehlgeschlagen: {error}",

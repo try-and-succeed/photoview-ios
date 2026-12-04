@@ -62,6 +62,17 @@ class ScannerScreen extends ConsumerWidget {
     ScannerNotifier notifier,
   ) {
     final l10n = AppLocalizations.of(context);
+    final finding = scanner.findingFolders > 0;
+
+    // Before the idle message and the first read alike: until the server has
+    // walked the folders the queue stays empty, and "idle" right after the
+    // user started a scan would say the tap did nothing.
+    if (finding && scanner.jobs.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: const [SizedBox(height: 120), _FindingFolders(large: true)],
+      );
+    }
 
     if (scanner.isLoading && scanner.jobs.isEmpty) {
       return const Center(child: CircularProgressIndicator());
@@ -88,8 +99,17 @@ class ScannerScreen extends ConsumerWidget {
     }
 
     // A failed refresh keeps the jobs it had, so the list alone would go on
-    // showing a snapshot that may be minutes old with nothing to say so.
-    final banner = error == null ? 0 : 1;
+    // showing a snapshot that may be minutes old with nothing to say so. A
+    // scan started while others run is still being walked, and its albums
+    // are not in the list yet.
+    final banners = [
+      if (error != null)
+        _StaleBanner(
+          message: describeError(error, l10n),
+          onRetry: notifier.refresh,
+        ),
+      if (finding) const _FindingFolders(),
+    ];
 
     // With a draggable scrollbar, like the library's own lists: a scan of the
     // whole library queues thousands of albums, and swiping through them to
@@ -98,14 +118,15 @@ class ScannerScreen extends ConsumerWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverList.builder(
-          itemCount: scanner.jobs.length + banner + 1,
-          itemBuilder: (context, index) => _row(
-            context,
-            index,
-            scanner: scanner,
-            notifier: notifier,
-            banner: banner,
-          ),
+          itemCount: scanner.jobs.length + banners.length + 1,
+          itemBuilder: (context, index) => index < banners.length
+              ? banners[index]
+              : _row(
+                  context,
+                  index - banners.length,
+                  scanner: scanner,
+                  notifier: notifier,
+                ),
         ),
       ],
     );
@@ -113,22 +134,12 @@ class ScannerScreen extends ConsumerWidget {
 
   Widget _row(
     BuildContext context,
-    int index, {
+    int jobIndex, {
     required ScannerState scanner,
     required ScannerNotifier notifier,
-    required int banner,
   }) {
     final l10n = AppLocalizations.of(context);
-    final error = scanner.error;
 
-    if (banner == 1 && index == 0) {
-      return _StaleBanner(
-        message: describeError(error, l10n),
-        onRetry: notifier.refresh,
-      );
-    }
-
-    final jobIndex = index - banner;
     if (jobIndex == scanner.jobs.length) return const _ScannerNote();
 
     final job = scanner.jobs[jobIndex];
@@ -236,6 +247,48 @@ class _StaleBanner extends StatelessWidget {
           TextButton(onPressed: onRetry, child: Text(l10n.actionRetry)),
         ],
       ),
+    );
+  }
+}
+
+/// Says the server is still walking the folders of a scan this app started.
+///
+/// [large] for the empty screen, where it stands in for the idle message;
+/// otherwise a row above the queue.
+class _FindingFolders extends StatelessWidget {
+  final bool large;
+
+  const _FindingFolders({this.large = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final message = AppLocalizations.of(context).scannerFindingFolders;
+
+    if (large) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: Column(
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 24),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListTile(
+      leading: const SizedBox(
+        width: 24,
+        height: 24,
+        child: CircularProgressIndicator(strokeWidth: 2),
+      ),
+      title: Text(message),
     );
   }
 }

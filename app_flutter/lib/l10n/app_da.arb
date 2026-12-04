@@ -222,6 +222,7 @@
   "scannerRunning": "Scanner",
   "scannerQueued": "Venter",
   "scannerJobsLeft": "Opgaver tilbage: {total} · Scanner: {running} · Venter: {queued}",
+  "scannerFindingFolders": "Serveren finder mapperne, der skal scannes …",
   "scannerBusy": "Optaget",
   "scannerStoppedJobs": "Opgaver stoppet: {count}.",
   "scannerRefreshFailed": "Kunne ikke opdatere: {error}",

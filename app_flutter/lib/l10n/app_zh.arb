@@ -222,6 +222,7 @@
   "scannerRunning": "扫描中",
   "scannerQueued": "等待中",
   "scannerJobsLeft": "剩余任务：{total} · 扫描中：{running} · 等待中：{queued}",
+  "scannerFindingFolders": "服务器正在查找要扫描的文件夹…",
   "scannerBusy": "忙碌",
   "scannerStoppedJobs": "已停止的任务：{count}。",
   "scannerRefreshFailed": "无法刷新：{error}",

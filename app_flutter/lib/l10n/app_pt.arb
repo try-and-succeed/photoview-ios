@@ -222,6 +222,7 @@
   "scannerRunning": "A pesquisar",
   "scannerQueued": "Em espera",
   "scannerJobsLeft": "Tarefas restantes: {total} · A pesquisar: {running} · Em espera: {queued}",
+  "scannerFindingFolders": "O servidor está a procurar as pastas a pesquisar…",
   "scannerBusy": "Ocupado",
   "scannerStoppedJobs": "Tarefas paradas: {count}.",
   "scannerRefreshFailed": "Não foi possível atualizar: {error}",

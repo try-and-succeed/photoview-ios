@@ -222,6 +222,7 @@
   "scannerRunning": "Skannar",
   "scannerQueued": "Väntar",
   "scannerJobsLeft": "Jobb kvar: {total} · Skannar: {running} · Väntar: {queued}",
+  "scannerFindingFolders": "Servern letar upp mapparna som ska skannas …",
   "scannerBusy": "Upptagen",
   "scannerStoppedJobs": "Stoppade jobb: {count}.",
   "scannerRefreshFailed": "Det gick inte att uppdatera: {error}",

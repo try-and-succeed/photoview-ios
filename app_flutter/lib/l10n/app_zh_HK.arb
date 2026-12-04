@@ -222,6 +222,7 @@
   "scannerRunning": "掃描中",
   "scannerQueued": "等待中",
   "scannerJobsLeft": "剩餘工作：{total} · 掃描中：{running} · 等待中：{queued}",
+  "scannerFindingFolders": "伺服器正在尋找要掃描的資料夾…",
   "scannerBusy": "忙碌中",
   "scannerStoppedJobs": "已停止的工作：{count}。",
   "scannerRefreshFailed": "無法重新整理：{error}",

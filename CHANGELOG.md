@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (26) — 2026-12-04
+## 1.7.0 (27) — 2026-12-05
 
 ### Added
 
@@ -30,6 +30,15 @@ shows the running version under Settings › Info.
 - **How many scanner jobs are left**, in a line under the scanner's title
   that stays while the queue is scrolled: all of them, and how many are
   being scanned and how many wait.
+- **"The server is finding the folders to scan…"** from the moment a scan
+  is started until the server has queued it. The server walks all the
+  album's folders before it answers and queues nothing until then — for the
+  whole library, minutes in which the scanner claimed to be idle and the tap
+  seemed to have done nothing. The message stays at the bottom of the
+  screen until the answer comes, and the scanner view shows it too. The
+  server reports no such phase, so only scans started in the app itself are
+  shown this way, not those from the web interface or the server's
+  schedule.
 
 ## 1.6.0 (22) — 2026-12-03
 

@@ -41,11 +41,21 @@ class ScannerState {
   /// What went wrong last, kept as caught so the screen can word it.
   final Object? error;
 
+  /// Scans this app asked for that the server has not answered yet.
+  ///
+  /// The server walks the album's directories before it answers, and queues
+  /// nothing until that walk is done — for a whole library, minutes in which
+  /// the queue is empty and the screen would claim the scanner is idle. The
+  /// server reports no such phase, so this is the app's own knowledge, and
+  /// only of the scans it started itself.
+  final int findingFolders;
+
   const ScannerState({
     this.jobs = const [],
     this.stopping = const {},
     this.isLoading = false,
     this.error,
+    this.findingFolders = 0,
   });
 
   bool get isIdle => jobs.isEmpty;
@@ -56,11 +66,13 @@ class ScannerState {
     bool? isLoading,
     Object? error,
     bool clearError = false,
+    int? findingFolders,
   }) => ScannerState(
     jobs: jobs ?? this.jobs,
     stopping: stopping ?? this.stopping,
     isLoading: isLoading ?? this.isLoading,
     error: clearError ? null : (error ?? this.error),
+    findingFolders: findingFolders ?? this.findingFolders,
   );
 }
 
@@ -200,6 +212,10 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
 
     final request = _keptAlive(() async {
       final String? message;
+
+      // Counted only for requests actually sent: one that joins a pending
+      // request above is the same walk on the server.
+      state = state.copyWith(findingFolders: state.findingFolders + 1);
       try {
         message = await ref.guardedRead(
           (c) => c.scanAlbum(albumId, onlyNewSubAlbums: onlyNewSubAlbums),
@@ -213,6 +229,12 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
           await ref.read(capabilityDowngradeProvider)(serverId, failure);
         }
         rethrow;
+      } finally {
+        // A server switch rebuilds the state from scratch, so an old
+        // session's request has nothing left to take away.
+        if (!movedOn(generation)) {
+          state = state.copyWith(findingFolders: state.findingFolders - 1);
+        }
       }
       if (!movedOn(generation)) await refresh();
       return message;

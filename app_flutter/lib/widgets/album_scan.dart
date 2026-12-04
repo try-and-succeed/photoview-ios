@@ -93,6 +93,21 @@ Future<void> _scan(
   // deactivated.
   final navigator = Navigator.of(context);
 
+  // At once, and until the server answers: it walks the folders before it
+  // does, which takes minutes for a whole library, and a tap with nothing to
+  // show for it gets tapped again.
+  messenger.removeCurrentSnackBar();
+  final finding = messenger.showSnackBar(
+    SnackBar(
+      content: Text(l10n.scannerFindingFolders),
+      duration: const Duration(days: 1),
+      action: SnackBarAction(
+        label: l10n.actionShow,
+        onPressed: () => showScanner(navigator),
+      ),
+    ),
+  );
+
   try {
     await ref
         .read(scannerProvider.notifier)
@@ -114,6 +129,9 @@ Future<void> _scan(
         ),
       );
   } catch (error) {
+    // The server is no longer walking anything for this request. Only this
+    // message: another may have taken its place in the meantime.
+    finding.close();
     if (!context.mounted) return;
 
     // Never retried on its own: the server may already have accepted the

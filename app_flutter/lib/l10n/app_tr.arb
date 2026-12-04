@@ -222,6 +222,7 @@
   "scannerRunning": "Taranıyor",
   "scannerQueued": "Bekliyor",
   "scannerJobsLeft": "Kalan işler: {total} · Taranıyor: {running} · Bekliyor: {queued}",
+  "scannerFindingFolders": "Sunucu taranacak klasörleri buluyor…",
   "scannerBusy": "Meşgul",
   "scannerStoppedJobs": "Durdurulan işler: {count}.",
   "scannerRefreshFailed": "Yenilenemedi: {error}",

@@ -222,6 +222,7 @@
   "scannerRunning": "Escaneando",
   "scannerQueued": "En espera",
   "scannerJobsLeft": "Tareas pendientes: {total} · Escaneando: {running} · En espera: {queued}",
+  "scannerFindingFolders": "El servidor está buscando las carpetas que escanear…",
   "scannerBusy": "Ocupado",
   "scannerStoppedJobs": "Tareas detenidas: {count}.",
   "scannerRefreshFailed": "No se pudo actualizar: {error}",

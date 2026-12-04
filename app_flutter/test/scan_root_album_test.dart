@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,8 +34,15 @@ class _LibraryClient extends PhotoviewClient {
   final scans = <({String albumId, bool onlyNew})>[];
   final parentsAskedFor = <String>[];
 
+  /// When set, a scan is answered only once this completes — the server
+  /// still walking the folders.
+  Completer<void>? walk;
+
+  /// Jobs the queue shows, filled in when a held scan is answered.
+  List<ScannerJob> queue = const [];
+
   @override
-  Future<List<ScannerJob>> scannerQueue() async => const [];
+  Future<List<ScannerJob>> scannerQueue() async => queue;
 
   @override
   Future<List<AlbumItem>> myAlbums() async => const [
@@ -52,6 +62,7 @@ class _LibraryClient extends PhotoviewClient {
     bool onlyNewSubAlbums = false,
   }) async {
     scans.add((albumId: albumId, onlyNew: onlyNewSubAlbums));
+    await walk?.future;
     return 'Scanner started';
   }
 }
@@ -122,6 +133,57 @@ void main() {
       // button away, not a slip of the finger in this one.
       expect(find.text('Everything'), findsNothing);
       expect(client.scans, [(albumId: '1', onlyNew: true)]);
+      expect(
+        find.text('Scanning this album and its new folders.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('says the server is finding folders until it answers', (
+      tester,
+    ) async {
+      final client = await open(tester, root: root)..walk = Completer();
+      const finding = 'The server is finding the folders to scan…';
+
+      await tester.tap(scanRootNew);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      // At once, before any answer: the walk of a whole library takes
+      // minutes, and a tap with nothing to show for it gets tapped again.
+      expect(find.text(finding), findsOneWidget);
+
+      // Still there long after an ordinary message would have gone.
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.text(finding), findsOneWidget);
+
+      // The scanner says so too, instead of claiming it is idle while its
+      // queue is still empty.
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(
+        find.descendant(
+          of: find.byType(ListView),
+          matching: find.text(finding),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('The scanner is idle.'), findsNothing);
+
+      client.queue = const [
+        ScannerJob(
+          albumId: '13',
+          albumTitle: 'new folder',
+          status: ScannerJobStatus.queued,
+        ),
+      ];
+      client.walk!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.text(finding), findsNothing);
+      expect(find.text('new folder'), findsOneWidget);
       expect(
         find.text('Scanning this album and its new folders.'),
         findsOneWidget,

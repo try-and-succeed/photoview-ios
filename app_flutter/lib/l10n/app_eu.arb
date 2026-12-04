@@ -222,6 +222,7 @@
   "scannerRunning": "Eskaneatzen",
   "scannerQueued": "Zain",
   "scannerJobsLeft": "Geratzen diren lanak: {total} · Eskaneatzen: {running} · Zain: {queued}",
+  "scannerFindingFolders": "Zerbitzaria eskaneatu beharreko karpetak bilatzen ari da…",
   "scannerBusy": "Lanpetuta",
   "scannerStoppedJobs": "Gelditutako lanak: {count}.",
   "scannerRefreshFailed": "Ezin izan da freskatu: {error}",

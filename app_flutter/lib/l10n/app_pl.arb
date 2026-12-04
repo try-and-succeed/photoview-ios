@@ -222,6 +222,7 @@
   "scannerRunning": "Skanowanie",
   "scannerQueued": "Oczekuje",
   "scannerJobsLeft": "Pozostałe zadania: {total} · Skanowanie: {running} · Oczekuje: {queued}",
+  "scannerFindingFolders": "Serwer wyszukuje foldery do skanowania…",
   "scannerBusy": "Zajęty",
   "scannerStoppedJobs": "Zatrzymane zadania: {count}.",
   "scannerRefreshFailed": "Nie udało się odświeżyć: {error}",

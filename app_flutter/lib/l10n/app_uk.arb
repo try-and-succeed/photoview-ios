@@ -222,6 +222,7 @@
   "scannerRunning": "Сканування",
   "scannerQueued": "У черзі",
   "scannerJobsLeft": "Залишилося завдань: {total} · Сканування: {running} · У черзі: {queued}",
+  "scannerFindingFolders": "Сервер шукає теки для сканування…",
   "scannerBusy": "Зайнятий",
   "scannerStoppedJobs": "Зупинено завдань: {count}.",
   "scannerRefreshFailed": "Не вдалося оновити: {error}",

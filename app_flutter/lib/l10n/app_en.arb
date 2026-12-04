@@ -1156,6 +1156,10 @@
       }
     }
   },
+  "scannerFindingFolders": "The server is finding the folders to scan…",
+  "@scannerFindingFolders": {
+    "description": "Shown from the moment a scan is started until the server has walked the album's folders and queued them, which can take minutes for a whole library: as a message at the bottom of the screen, and in the scanner view while its queue is still empty."
+  },
   "scannerBusy": "Busy",
   "@scannerBusy": {
     "description": "Scanner job status the app does not recognise."
