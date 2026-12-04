@@ -6,6 +6,7 @@ import '../l10n/app_localizations.dart';
 import '../l10n/error_messages.dart';
 import '../state/scanner.dart';
 import '../widgets/async_states.dart';
+import '../widgets/scrollable_view.dart';
 
 /// Opens the scanner on [navigator].
 ///
@@ -81,40 +82,64 @@ class ScannerScreen extends ConsumerWidget {
     // showing a snapshot that may be minutes old with nothing to say so.
     final banner = error == null ? 0 : 1;
 
-    return ListView.builder(
+    // With a draggable scrollbar, like the library's own lists: a scan of the
+    // whole library queues thousands of albums, and swiping through them to
+    // see how far it has got is no way to find out.
+    return ScrollableView(
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: scanner.jobs.length + banner + 1,
-      itemBuilder: (context, index) {
-        if (banner == 1 && index == 0) {
-          return _StaleBanner(
-            message: describeError(error, l10n),
-            onRetry: notifier.refresh,
-          );
-        }
-
-        final jobIndex = index - banner;
-        if (jobIndex == scanner.jobs.length) return const _ScannerNote();
-
-        final job = scanner.jobs[jobIndex];
-        final stopping = scanner.stopping.contains(job.albumId);
-
-        return ListTile(
-          leading: _statusIcon(context, job.status, stopping),
-          title: Text(
-            job.albumTitle.isEmpty ? l10n.untitledAlbum : job.albumTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+      slivers: [
+        SliverList.builder(
+          itemCount: scanner.jobs.length + banner + 1,
+          itemBuilder: (context, index) => _row(
+            context,
+            index,
+            scanner: scanner,
+            notifier: notifier,
+            banner: banner,
           ),
-          subtitle: Text(_statusLabel(l10n, job.status, stopping)),
-          trailing: stopping
-              ? null
-              : IconButton(
-                  icon: const Icon(Icons.stop_circle_outlined),
-                  tooltip: l10n.scannerStopAlbum,
-                  onPressed: () => notifier.cancel(job.albumId),
-                ),
-        );
-      },
+        ),
+      ],
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    int index, {
+    required ScannerState scanner,
+    required ScannerNotifier notifier,
+    required int banner,
+  }) {
+    final l10n = AppLocalizations.of(context);
+    final error = scanner.error;
+
+    if (banner == 1 && index == 0) {
+      return _StaleBanner(
+        message: describeError(error, l10n),
+        onRetry: notifier.refresh,
+      );
+    }
+
+    final jobIndex = index - banner;
+    if (jobIndex == scanner.jobs.length) return const _ScannerNote();
+
+    final job = scanner.jobs[jobIndex];
+    final stopping = scanner.stopping.contains(job.albumId);
+
+    return ListTile(
+      leading: _statusIcon(context, job.status, stopping),
+      title: Text(
+        job.albumTitle.isEmpty ? l10n.untitledAlbum : job.albumTitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(_statusLabel(l10n, job.status, stopping)),
+      trailing: stopping
+          ? null
+          : IconButton(
+              icon: const Icon(Icons.stop_circle_outlined),
+              tooltip: l10n.scannerStopAlbum,
+              onPressed: () => notifier.cancel(job.albumId),
+            ),
     );
   }
 
