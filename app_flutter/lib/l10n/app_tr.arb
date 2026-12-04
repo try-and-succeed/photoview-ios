@@ -220,6 +220,7 @@
   "scannerStopping": "Geçerli dosyadan sonra durdurulacak",
   "scannerRunning": "Taranıyor",
   "scannerQueued": "Bekliyor",
+  "scannerJobsLeft": "Kalan işler: {total} · Taranıyor: {running} · Bekliyor: {queued}",
   "scannerBusy": "Meşgul",
   "scannerStoppedJobs": "Durdurulan işler: {count}.",
   "scannerRefreshFailed": "Yenilenemedi: {error}",

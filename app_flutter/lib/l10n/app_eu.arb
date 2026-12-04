@@ -220,6 +220,7 @@
   "scannerStopping": "Uneko fitxategiaren ondoren geldituko da",
   "scannerRunning": "Eskaneatzen",
   "scannerQueued": "Zain",
+  "scannerJobsLeft": "Geratzen diren lanak: {total} · Eskaneatzen: {running} · Zain: {queued}",
   "scannerBusy": "Lanpetuta",
   "scannerStoppedJobs": "Gelditutako lanak: {count}.",
   "scannerRefreshFailed": "Ezin izan da freskatu: {error}",

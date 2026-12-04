@@ -220,6 +220,7 @@
   "scannerStopping": "Stopt na het huidige bestand",
   "scannerRunning": "Bezig met scannen",
   "scannerQueued": "Wachtend",
+  "scannerJobsLeft": "Resterende taken: {total} · Bezig met scannen: {running} · Wachtend: {queued}",
   "scannerBusy": "Bezig",
   "scannerStoppedJobs": "Gestopte taken: {count}.",
   "scannerRefreshFailed": "Vernieuwen mislukt: {error}",

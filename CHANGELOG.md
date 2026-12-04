@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (24) — 2026-12-04
+## 1.7.0 (25) — 2026-12-04
 
 ### Added
 
@@ -23,6 +23,9 @@ shows the running version under Settings › Info.
 - **A scrollbar in the scanner's queue**, the same as in the library: it
   stays on screen and can be dragged, so a queue of thousands of albums
   during a scan of the whole library can be gone through in one move.
+- **How many scanner jobs are left**, in a line under the scanner's title
+  that stays while the queue is scrolled: all of them, and how many are
+  being scanned and how many wait.
 
 ## 1.6.0 (22) — 2026-12-03
 

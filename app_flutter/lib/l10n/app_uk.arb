@@ -220,6 +220,7 @@
   "scannerStopping": "Зупиниться після поточного файлу",
   "scannerRunning": "Сканування",
   "scannerQueued": "У черзі",
+  "scannerJobsLeft": "Залишилося завдань: {total} · Сканування: {running} · У черзі: {queued}",
   "scannerBusy": "Зайнятий",
   "scannerStoppedJobs": "Зупинено завдань: {count}.",
   "scannerRefreshFailed": "Не вдалося оновити: {error}",

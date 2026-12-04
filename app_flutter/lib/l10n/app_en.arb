@@ -1131,6 +1131,27 @@
   "@scannerQueued": {
     "description": "Scanner job status: in the queue."
   },
+  "scannerJobsLeft": "Jobs left: {total} · Scanning: {running} · Waiting: {queued}",
+  "@scannerJobsLeft": {
+    "description": "Line above the scanner queue: how many jobs are left, and how many of them are running and waiting. Worded around the numbers to avoid plural forms.",
+    "placeholders": {
+      "total": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2200"
+      },
+      "running": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "4"
+      },
+      "queued": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2196"
+      }
+    }
+  },
   "scannerBusy": "Busy",
   "@scannerBusy": {
     "description": "Scanner job status the app does not recognise."

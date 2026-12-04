@@ -220,6 +220,7 @@
   "scannerStopping": "Si ferma dopo il file corrente",
   "scannerRunning": "Scansione in corso",
   "scannerQueued": "In attesa",
+  "scannerJobsLeft": "Attività rimanenti: {total} · Scansione in corso: {running} · In attesa: {queued}",
   "scannerBusy": "Occupato",
   "scannerStoppedJobs": "Attività fermate: {count}.",
   "scannerRefreshFailed": "Impossibile aggiornare: {error}",

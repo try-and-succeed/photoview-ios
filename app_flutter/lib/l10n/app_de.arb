@@ -220,6 +220,7 @@
   "scannerStopping": "Stoppt nach der aktuellen Datei",
   "scannerRunning": "Wird gescannt",
   "scannerQueued": "Wartet",
+  "scannerJobsLeft": "Aufträge übrig: {total} · Wird gescannt: {running} · Wartet: {queued}",
   "scannerBusy": "Beschäftigt",
   "scannerStoppedJobs": "Gestoppte Aufträge: {count}.",
   "scannerRefreshFailed": "Aktualisierung fehlgeschlagen: {error}",

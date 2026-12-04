@@ -220,6 +220,7 @@
   "scannerStopping": "Stoppar efter den aktuella filen",
   "scannerRunning": "Skannar",
   "scannerQueued": "Väntar",
+  "scannerJobsLeft": "Jobb kvar: {total} · Skannar: {running} · Väntar: {queued}",
   "scannerBusy": "Upptagen",
   "scannerStoppedJobs": "Stoppade jobb: {count}.",
   "scannerRefreshFailed": "Det gick inte att uppdatera: {error}",

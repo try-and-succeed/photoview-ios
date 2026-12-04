@@ -220,6 +220,7 @@
   "scannerStopping": "Stopper efter den aktuelle fil",
   "scannerRunning": "Scanner",
   "scannerQueued": "Venter",
+  "scannerJobsLeft": "Opgaver tilbage: {total} · Scanner: {running} · Venter: {queued}",
   "scannerBusy": "Optaget",
   "scannerStoppedJobs": "Opgaver stoppet: {count}.",
   "scannerRefreshFailed": "Kunne ikke opdatere: {error}",

@@ -39,6 +39,15 @@ class ScannerScreen extends ConsumerWidget {
               child: Text(l10n.scannerStopAll),
             ),
         ],
+        // Above the list rather than in it, so it stays in view while the
+        // queue is scrolled: during a scan of the whole library, how much is
+        // left is the thing worth knowing, and the list is thousands long.
+        bottom: scanner.jobs.isEmpty
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(32),
+                child: _QueueSummary(scanner.jobs),
+              ),
       ),
       body: RefreshIndicator(
         onRefresh: notifier.refresh,
@@ -226,6 +235,41 @@ class _StaleBanner extends StatelessWidget {
           ),
           TextButton(onPressed: onRetry, child: Text(l10n.actionRetry)),
         ],
+      ),
+    );
+  }
+}
+
+/// How many jobs are left, and how many of them run and wait.
+///
+/// Counted from the same queue the list shows, so the two always agree. A
+/// job being stopped counts as running — it is, until its file is done — and
+/// a status the app does not know counts as waiting, as the list's own icon
+/// draws it.
+class _QueueSummary extends StatelessWidget {
+  final List<ScannerJob> jobs;
+
+  const _QueueSummary(this.jobs);
+
+  @override
+  Widget build(BuildContext context) {
+    final running = jobs
+        .where((j) => j.status == ScannerJobStatus.running)
+        .length;
+    final queued = jobs.length - running;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(
+          AppLocalizations.of(
+            context,
+          ).scannerJobsLeft(jobs.length, running, queued),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
       ),
     );
   }

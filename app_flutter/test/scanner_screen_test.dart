@@ -39,9 +39,12 @@ class _LongQueueClient extends PhotoviewClient {
 void main() {
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
 
-  testWidgets('a long queue has a scrollbar that stays and can be dragged', (
-    tester,
-  ) async {
+  // The count is checked again after the drag: it is there to be seen while
+  // the queue is scrolled, which is why it sits above the list.
+  const summary = 'Jobs left: 2,200 · Scanning: 2 · Waiting: 2,198';
+
+  testWidgets('a long queue has a scrollbar that stays and can be dragged, '
+      'and a count that stays above it', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -55,6 +58,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Album 0'), findsOneWidget);
+    expect(find.text(summary), findsOneWidget);
 
     final bar = tester.widget<Scrollbar>(find.byType(Scrollbar));
     expect(bar.interactive, isTrue);
@@ -91,6 +95,7 @@ void main() {
       greaterThan(10000),
       reason: 'one drag of the thumb, not hundreds of swipes',
     );
+    expect(find.text(summary), findsOneWidget);
 
     // Takes the screen down, so its polling timer goes with it.
     await tester.pumpWidget(const SizedBox());

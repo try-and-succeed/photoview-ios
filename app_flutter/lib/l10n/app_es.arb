@@ -220,6 +220,7 @@
   "scannerStopping": "Se detendrá tras el archivo actual",
   "scannerRunning": "Escaneando",
   "scannerQueued": "En espera",
+  "scannerJobsLeft": "Tareas pendientes: {total} · Escaneando: {running} · En espera: {queued}",
   "scannerBusy": "Ocupado",
   "scannerStoppedJobs": "Tareas detenidas: {count}.",
   "scannerRefreshFailed": "No se pudo actualizar: {error}",

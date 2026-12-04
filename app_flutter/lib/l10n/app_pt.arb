@@ -220,6 +220,7 @@
   "scannerStopping": "Para depois do ficheiro atual",
   "scannerRunning": "A pesquisar",
   "scannerQueued": "Em espera",
+  "scannerJobsLeft": "Tarefas restantes: {total} · A pesquisar: {running} · Em espera: {queued}",
   "scannerBusy": "Ocupado",
   "scannerStoppedJobs": "Tarefas paradas: {count}.",
   "scannerRefreshFailed": "Não foi possível atualizar: {error}",

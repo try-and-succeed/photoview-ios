@@ -220,6 +220,7 @@
   "scannerStopping": "現在のファイルの後で停止します",
   "scannerRunning": "スキャン中",
   "scannerQueued": "待機中",
+  "scannerJobsLeft": "残りのジョブ: {total} · スキャン中: {running} · 待機中: {queued}",
   "scannerBusy": "処理中",
   "scannerStoppedJobs": "停止したジョブ: {count}",
   "scannerRefreshFailed": "更新できませんでした: {error}",
