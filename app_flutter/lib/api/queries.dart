@@ -739,6 +739,28 @@ query scannerQueueStatus {
 }
 ''';
 
+/// The same, on a server with `Capability.scannerQueueCounts`: the running
+/// jobs and the first `queuedLimit` queued ones, and counts of all of them.
+///
+/// The largest list the server gives. A whole-library scan queues thousands
+/// of albums, which this shape no longer sends all of — the server's own page
+/// was swamping its database fetching them every few seconds.
+const scannerQueueCountsQuery = r'''
+query scannerQueueCounts {
+  scannerQueueStatus(queuedLimit: 100) {
+    jobs {
+      album {
+        id
+        title
+      }
+      status
+    }
+    runningCount
+    queuedCount
+  }
+}
+''';
+
 /// Queues an album and its sub-albums for scanning.
 ///
 /// Returns as soon as the work is queued — measured at about 100 ms against a

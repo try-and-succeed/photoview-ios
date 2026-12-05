@@ -50,15 +50,31 @@ class ScannerState {
   /// only of the scans it started itself.
   final int findingFolders;
 
+  /// Jobs running, and waiting — the latter including those a newer server
+  /// counts without listing them in [jobs].
+  final int runningCount;
+  final int queuedCount;
+
   const ScannerState({
     this.jobs = const [],
     this.stopping = const {},
     this.isLoading = false,
     this.error,
     this.findingFolders = 0,
+    this.runningCount = 0,
+    this.queuedCount = 0,
   });
 
-  bool get isIdle => jobs.isEmpty;
+  bool get isIdle => jobs.isEmpty && runningCount + queuedCount == 0;
+
+  /// Waiting jobs the server counted but did not list.
+  int get unlistedCount {
+    final listedQueued = jobs
+        .where((j) => j.status != ScannerJobStatus.running)
+        .length;
+    final unlisted = queuedCount - listedQueued;
+    return unlisted < 0 ? 0 : unlisted;
+  }
 
   ScannerState copyWith({
     List<ScannerJob>? jobs,
@@ -67,12 +83,16 @@ class ScannerState {
     Object? error,
     bool clearError = false,
     int? findingFolders,
+    int? runningCount,
+    int? queuedCount,
   }) => ScannerState(
     jobs: jobs ?? this.jobs,
     stopping: stopping ?? this.stopping,
     isLoading: isLoading ?? this.isLoading,
     error: clearError ? null : (error ?? this.error),
     findingFolders: findingFolders ?? this.findingFolders,
+    runningCount: runningCount ?? this.runningCount,
+    queuedCount: queuedCount ?? this.queuedCount,
   );
 }
 
@@ -136,23 +156,26 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
     bool superseded() => movedOn(generation) || request != _latestRefresh;
 
     try {
-      final jobs = await ref.guardedRead((c) => c.scannerQueue());
+      final queue = await _readQueue(serverId);
       if (superseded()) return;
+      final jobs = queue.jobs;
 
       // Forget a stop request once its album has left the queue, so the label
       // does not outlive the job it belonged to.
       final present = jobs.map((j) => j.albumId).toSet();
-      final wasScanning = state.jobs.isNotEmpty;
+      final wasScanning = !state.isIdle;
 
       state = state.copyWith(
         jobs: jobs,
         stopping: state.stopping.intersection(present),
         isLoading: false,
         clearError: true,
+        runningCount: queue.running,
+        queuedCount: queue.queued,
       );
 
-      _pollUntilIdle(jobs.isNotEmpty);
-      if (wasScanning && jobs.isEmpty) _libraryChanged();
+      _pollUntilIdle(!state.isIdle);
+      if (wasScanning && state.isIdle) _libraryChanged();
     } on UnsupportedFieldException catch (failure) {
       // This server does not have the scanner after all. Record it so the
       // entry points disappear, and stop polling: a field that does not exist
@@ -176,6 +199,40 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
     }
 
     _reschedule();
+  }
+
+  /// Reads the queue in the shape this server has.
+  ///
+  /// The shape the capabilities name, and on a refusal that shows the server
+  /// has the other one, that one. The newer shape replaced the older outright,
+  /// and a server updated after its capabilities were stored would otherwise
+  /// lose the scanner screen until they are checked again: a stored answer is
+  /// kept until a call proves it wrong. A refusal of the newer shape is such
+  /// proof, and is recorded; one of the older shape is left to the next probe,
+  /// which asks about the newer one whenever it is not known.
+  Future<ScannerQueue> _readQueue(String? serverId) async {
+    if (ref.read(hasCapabilityProvider(Capability.scannerQueueCounts))) {
+      try {
+        return await ref.guardedRead((c) => c.scannerQueueWithCounts());
+      } on UnsupportedFieldException catch (failure) {
+        if (failure.type != 'ScannerQueueItem') rethrow;
+        if (serverId != null) {
+          await ref.read(capabilityDowngradeProvider)(serverId, failure);
+        }
+        return ScannerQueue.listed(
+          await ref.guardedRead((c) => c.scannerQueue()),
+        );
+      }
+    }
+
+    try {
+      return ScannerQueue.listed(
+        await ref.guardedRead((c) => c.scannerQueue()),
+      );
+    } on UnsupportedFieldException catch (failure) {
+      if (failure.type != 'ScannerQueueStatus') rethrow;
+      return ref.guardedRead((c) => c.scannerQueueWithCounts());
+    }
   }
 
   /// Queues [albumId] and its sub-albums.

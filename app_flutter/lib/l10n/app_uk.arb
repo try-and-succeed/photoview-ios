@@ -222,6 +222,7 @@
   "scannerRunning": "Сканування",
   "scannerQueued": "У черзі",
   "scannerJobsLeft": "Залишилося завдань: {total} · Сканування: {running} · У черзі: {queued}",
+  "scannerMoreQueued": "Ще завдань у черзі, не показано: {count}",
   "scannerFindingFolders": "Сервер шукає теки для сканування…",
   "scannerBusy": "Зайнятий",
   "scannerStoppedJobs": "Зупинено завдань: {count}.",

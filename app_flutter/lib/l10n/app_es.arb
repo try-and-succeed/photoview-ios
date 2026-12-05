@@ -222,6 +222,7 @@
   "scannerRunning": "Escaneando",
   "scannerQueued": "En espera",
   "scannerJobsLeft": "Tareas pendientes: {total} · Escaneando: {running} · En espera: {queued}",
+  "scannerMoreQueued": "Más tareas en espera, no mostradas: {count}",
   "scannerFindingFolders": "El servidor está buscando las carpetas que escanear…",
   "scannerBusy": "Ocupado",
   "scannerStoppedJobs": "Tareas detenidas: {count}.",

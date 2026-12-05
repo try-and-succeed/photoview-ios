@@ -1156,6 +1156,17 @@
       }
     }
   },
+  "scannerMoreQueued": "More jobs waiting, not listed: {count}",
+  "@scannerMoreQueued": {
+    "description": "Below the scanner queue, when the server lists only the first waiting jobs of a long queue: how many more wait. Worded around the number to avoid plural forms.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "2096"
+      }
+    }
+  },
   "scannerFindingFolders": "The server is finding the folders to scan…",
   "@scannerFindingFolders": {
     "description": "Shown from the moment a scan is started until the server has walked the album's folders and queued them, which can take minutes for a whole library: as a message at the bottom of the screen, and in the scanner view while its queue is still empty."

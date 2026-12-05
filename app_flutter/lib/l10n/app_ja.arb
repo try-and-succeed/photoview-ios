@@ -222,6 +222,7 @@
   "scannerRunning": "スキャン中",
   "scannerQueued": "待機中",
   "scannerJobsLeft": "残りのジョブ: {total} · スキャン中: {running} · 待機中: {queued}",
+  "scannerMoreQueued": "一覧にない待機中のジョブ: {count}",
   "scannerFindingFolders": "サーバーがスキャンするフォルダーを探しています…",
   "scannerBusy": "処理中",
   "scannerStoppedJobs": "停止したジョブ: {count}",

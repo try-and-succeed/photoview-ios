@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (28) — 2026-12-05
+## 1.7.0 (29) — 2026-12-05
 
 ### Added
 
@@ -47,6 +47,16 @@ shows the running version under Settings › Info.
   where it loaded the parent along anyway — never for a single album — so
   the buttons stayed hidden. The root is now taken from the album's path,
   which the server works out on every request.
+- **Every scan button disappeared on a server with the newer scanner queue.**
+  Newer servers answer the queue as an object — the running jobs, the first
+  waiting ones, and counts of all of them — instead of a list of every job.
+  The app asked for a job's status to find out whether the server has a
+  scanner at all, which the new shape refuses, so it took the server for one
+  without. It now asks only what both shapes answer, reads the queue in the
+  shape the server has, and falls back to the other shape when a server
+  changed since its features were stored. With the new shape, the count of
+  jobs left comes from the server, and a line under the list says how many
+  more wait that it does not list.
 
 ## 1.6.0 (22) — 2026-12-03
 

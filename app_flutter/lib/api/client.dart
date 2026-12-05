@@ -1175,6 +1175,16 @@ class PhotoviewClient {
         .toList();
   }
 
+  /// The queue in the newer shape — see [scannerQueueCountsQuery]. Only a
+  /// server with `Capability.scannerQueueCounts` understands it.
+  Future<ScannerQueue> scannerQueueWithCounts() async {
+    final data = await _query(scannerQueueCountsQuery);
+    final status = data['scannerQueueStatus'];
+    return status is Map<String, dynamic>
+        ? ScannerQueue.fromJson(status)
+        : ScannerQueue.empty;
+  }
+
   /// Queues [albumId] and its sub-albums, returning the server's message.
   ///
   /// Goes through [_mutate], so it is never retried automatically: the server

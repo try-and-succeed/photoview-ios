@@ -46,7 +46,10 @@ class ScannerScreen extends ConsumerWidget {
             ? null
             : PreferredSize(
                 preferredSize: const Size.fromHeight(32),
-                child: _QueueSummary(scanner.jobs),
+                child: _QueueSummary(
+                  running: scanner.runningCount,
+                  queued: scanner.queuedCount,
+                ),
               ),
       ),
       body: RefreshIndicator(
@@ -140,7 +143,9 @@ class ScannerScreen extends ConsumerWidget {
   }) {
     final l10n = AppLocalizations.of(context);
 
-    if (jobIndex == scanner.jobs.length) return const _ScannerNote();
+    if (jobIndex == scanner.jobs.length) {
+      return _ScannerNote(unlisted: scanner.unlistedCount);
+    }
 
     final job = scanner.jobs[jobIndex];
     final stopping = scanner.stopping.contains(job.albumId);
@@ -295,22 +300,16 @@ class _FindingFolders extends StatelessWidget {
 
 /// How many jobs are left, and how many of them run and wait.
 ///
-/// Counted from the same queue the list shows, so the two always agree. A
-/// job being stopped counts as running — it is, until its file is done — and
-/// a status the app does not know counts as waiting, as the list's own icon
-/// draws it.
+/// The server's own counts where it has them, which take in the waiting jobs
+/// it does not list; otherwise counted from the list — see [ScannerQueue].
 class _QueueSummary extends StatelessWidget {
-  final List<ScannerJob> jobs;
+  final int running;
+  final int queued;
 
-  const _QueueSummary(this.jobs);
+  const _QueueSummary({required this.running, required this.queued});
 
   @override
   Widget build(BuildContext context) {
-    final running = jobs
-        .where((j) => j.status == ScannerJobStatus.running)
-        .length;
-    final queued = jobs.length - running;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Align(
@@ -318,7 +317,7 @@ class _QueueSummary extends StatelessWidget {
         child: Text(
           AppLocalizations.of(
             context,
-          ).scannerJobsLeft(jobs.length, running, queued),
+          ).scannerJobsLeft(running + queued, running, queued),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodyMedium,
@@ -328,21 +327,40 @@ class _QueueSummary extends StatelessWidget {
   }
 }
 
-/// Explains the one thing about this screen that is not self-evident.
+/// Explains the one thing about this screen that is not self-evident, after
+/// saying how many waiting jobs the list leaves out, if any.
+///
+/// A newer server lists only the first waiting jobs of a long queue; without
+/// this line the list would seem to end where the scan does not.
 class _ScannerNote extends StatelessWidget {
-  const _ScannerNote();
+  final int unlisted;
+
+  const _ScannerNote({this.unlisted = 0});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-      child: Text(
-        AppLocalizations.of(context).scannerNote,
-        style: theme.textTheme.bodySmall?.copyWith(
-          color: theme.colorScheme.onSurfaceVariant,
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (unlisted > 0) ...[
+            Text(
+              l10n.scannerMoreQueued(unlisted),
+              style: theme.textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 16),
+          ],
+          Text(
+            l10n.scannerNote,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

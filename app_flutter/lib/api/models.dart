@@ -772,6 +772,58 @@ class ScannerJob {
   }
 }
 
+/// The scanner's queue: the jobs listed, and how many run and wait.
+///
+/// A server with `Capability.scannerQueueCounts` lists only the running jobs
+/// and the first queued ones and counts the rest; an older one lists every
+/// job, and the counts are taken from the list.
+class ScannerQueue {
+  final List<ScannerJob> jobs;
+  final int running;
+
+  /// Every waiting job, those beyond the list included.
+  final int queued;
+
+  const ScannerQueue({
+    required this.jobs,
+    required this.running,
+    required this.queued,
+  });
+
+  static const empty = ScannerQueue(jobs: [], running: 0, queued: 0);
+
+  /// From an older server's list of every job. A status the app does not know
+  /// counts as waiting, as the queue's own icon draws it.
+  factory ScannerQueue.listed(List<ScannerJob> jobs) {
+    final running = jobs
+        .where((j) => j.status == ScannerJobStatus.running)
+        .length;
+    return ScannerQueue(
+      jobs: jobs,
+      running: running,
+      queued: jobs.length - running,
+    );
+  }
+
+  factory ScannerQueue.fromJson(Map<String, dynamic> json) {
+    final jobs = (json['jobs'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(ScannerJob.fromJson)
+        .toList();
+    final listed = ScannerQueue.listed(jobs);
+
+    // Never fewer than listed: a count that lags the list by a poll must not
+    // claim the scanner is idle while it shows jobs.
+    final running = json['runningCount'] as int? ?? 0;
+    final queued = json['queuedCount'] as int? ?? 0;
+    return ScannerQueue(
+      jobs: jobs,
+      running: running < listed.running ? listed.running : running,
+      queued: queued < listed.queued ? listed.queued : queued,
+    );
+  }
+}
+
 /// The server-side user preferences the app reads.
 ///
 /// [language] is carried even though the app never shows it: the mutation that

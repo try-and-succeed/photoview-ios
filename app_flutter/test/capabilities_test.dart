@@ -210,6 +210,35 @@ void main() {
       );
     });
 
+    test('the scanner is found in either shape of its queue', () {
+      // The newer shape, as photoview.lan answers since 2026-12-05: an object
+      // with counts. Asking for a job's `status` there had hidden the scanner.
+      final newer = readProbe(
+        data: {
+          'scannerQueueStatus': {'__typename': 'ScannerQueueStatus'},
+          'scannerQueueCounts': {'runningCount': 0},
+        },
+      );
+      expect(newer[Capability.scanner], CapabilityState.supported);
+      expect(newer[Capability.scannerQueueCounts], CapabilityState.supported);
+
+      // The older shape: a list of jobs, which has no counts.
+      final older = readProbe(
+        errorMessages: [
+          'Cannot query field "runningCount" on type "ScannerQueueItem".',
+        ],
+      );
+      expect(older, {
+        Capability.scannerQueueCounts: CapabilityState.unsupported,
+      });
+      expect(
+        readProbe(
+          data: {'scannerQueueStatus': <dynamic>[]},
+        )[Capability.scanner],
+        CapabilityState.supported,
+      );
+    });
+
     test('a server that cannot sort people both ways says so by name', () {
       final states = readProbe(
         errorMessages: [
@@ -517,12 +546,18 @@ void main() {
               continue;
             }
           }
+          // The queue's counts are asked for on the scanner's own field.
+          if (capability == Capability.scannerQueueCounts &&
+              other == Capability.scanner) {
+            continue;
+          }
 
           final ownField = switch (other) {
             Capability.searchLimitPreference => 'searchResultLimit',
             Capability.albumTreePreference => 'showAlbumTree',
             Capability.albumTree => 'albumTreeChildren',
             Capability.scanner => 'scannerQueueStatus',
+            Capability.scannerQueueCounts => 'runningCount',
             Capability.faceGroupCountDirection => 'countDirection',
             Capability.faceVerification => 'verifiedFaceCount',
             Capability.scanAlbumNewSubAlbums => 'onlyNewSubAlbums',

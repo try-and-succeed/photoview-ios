@@ -222,6 +222,7 @@
   "scannerRunning": "Analyse en cours",
   "scannerQueued": "En attente",
   "scannerJobsLeft": "Tâches restantes : {total} · Analyse en cours : {running} · En attente : {queued}",
+  "scannerMoreQueued": "Autres tâches en attente, non affichées : {count}",
   "scannerFindingFolders": "Le serveur recherche les dossiers à analyser…",
   "scannerBusy": "Occupé",
   "scannerStoppedJobs": "Tâches arrêtées : {count}.",

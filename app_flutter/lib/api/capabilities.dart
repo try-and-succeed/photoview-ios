@@ -17,8 +17,15 @@ enum Capability {
   /// `albumTreeChildren`, which fetches the children of many albums at once.
   albumTree,
 
-  /// `scannerQueueStatus` and the scan mutations.
+  /// `scannerQueueStatus` and the scan mutations, whichever shape the queue
+  /// comes in — see [scannerQueueCounts].
   scanner,
+
+  /// `scannerQueueStatus` as an object: the running jobs and the first few
+  /// queued ones under `jobs`, and how many run, wait and have finished as
+  /// counts. Older servers answer a list of every job instead. The new shape
+  /// replaced the old one outright, so a server has exactly one of them.
+  scannerQueueCounts,
 
   /// The `countDirection` argument of `myFaceGroups`, which pages the people
   /// fewest photos first. Without it the unnamed can only come most first.
@@ -92,6 +99,9 @@ const _identifyingFields = <Capability, Set<String>>{
     'cancelScanJob',
     'cancelAllScanJobs',
   },
+  // On a list-shaped server the count is refused on the job type, and on one
+  // without the scanner the whole field is.
+  Capability.scannerQueueCounts: {'scannerQueueStatus', 'runningCount'},
   Capability.faceGroupCountDirection: {'countDirection'},
   Capability.faceVerification: {
     'verifiedFaceCount',
@@ -175,6 +185,11 @@ const _evidence = <Capability, ({String topLevelField, String? withinField})>{
   ),
   Capability.albumTree: (topLevelField: 'albumTreeChildren', withinField: null),
   Capability.scanner: (topLevelField: 'scannerQueueStatus', withinField: null),
+  // Under an alias of its own, like faceVerification below.
+  Capability.scannerQueueCounts: (
+    topLevelField: 'scannerQueueCounts',
+    withinField: null,
+  ),
   Capability.faceGroupCountDirection: (
     topLevelField: 'myFaceGroups',
     withinField: null,
@@ -209,7 +224,10 @@ query photoviewCapabilities {
     albumId
   }
   scannerQueueStatus {
-    status
+    __typename
+  }
+  scannerQueueCounts: scannerQueueStatus {
+    runningCount
   }
   myFaceGroups(countDirection: ASC, paginate: {limit: 0}) {
     id
@@ -231,8 +249,14 @@ String singleCapabilityProbeDocument(
   Capability.albumTree =>
     'query photoviewCapability '
         '{ albumTreeChildren(albumIds: []) { albumId } }',
+  // Only the type name, which both shapes of the queue answer: asking for a
+  // job's `status` made a server with the newer shape look like one without
+  // the scanner, and every scan button disappeared.
   Capability.scanner =>
-    'query photoviewCapability { scannerQueueStatus { status } }',
+    'query photoviewCapability { scannerQueueStatus { __typename } }',
+  Capability.scannerQueueCounts =>
+    'query photoviewCapability '
+        '{ scannerQueueCounts: scannerQueueStatus { runningCount } }',
   // A limit of 0 so the answer is an empty list: the argument is what is
   // being asked about, not the people.
   Capability.faceGroupCountDirection =>

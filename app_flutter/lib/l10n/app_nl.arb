@@ -222,6 +222,7 @@
   "scannerRunning": "Bezig met scannen",
   "scannerQueued": "Wachtend",
   "scannerJobsLeft": "Resterende taken: {total} · Bezig met scannen: {running} · Wachtend: {queued}",
+  "scannerMoreQueued": "Meer wachtende taken, niet getoond: {count}",
   "scannerFindingFolders": "De server zoekt de mappen die gescand moeten worden…",
   "scannerBusy": "Bezig",
   "scannerStoppedJobs": "Gestopte taken: {count}.",
