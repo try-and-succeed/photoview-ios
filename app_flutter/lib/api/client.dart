@@ -658,23 +658,31 @@ class PhotoviewClient {
         .toList();
   }
 
-  /// The album [albumId] sits in, if the user owns it; otherwise null.
+  /// The album [albumId] sits in, for an album at the top of the user's
+  /// albums: the root album the album list leaves out, if the user owns it;
+  /// otherwise null.
   ///
-  /// See [albumParentQuery]: a parent missing from the album's own `path` is
-  /// someone else's, and is not offered as the user's to scan.
+  /// Taken from the album's `path` — see [albumParentQuery]. Such an album's
+  /// owned ancestors are that root alone, so a path of exactly one album is
+  /// the answer. An empty one means the parent is someone else's, or there
+  /// is none; a longer one means the album is not at the top, and rather
+  /// than lean on the order the server lists ancestors in, nothing is
+  /// offered.
   Future<AlbumRef?> ownedParentAlbum(String albumId) async {
     final data = await _query(albumParentQuery, {'albumID': albumId});
     final album = data['album'] as Map<String, dynamic>?;
-    final parent = album?['parentAlbum'] as Map<String, dynamic>?;
-    if (parent == null) return null;
+    final path = (album?['path'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    if (path.length != 1) return null;
 
-    final parentId = parent['id']?.toString();
-    final owned = (album?['path'] as List<dynamic>? ?? const [])
-        .map((e) => (e as Map<String, dynamic>)['id']?.toString())
-        .contains(parentId);
-    if (parentId == null || !owned) return null;
+    final parentId = path.single['id']?.toString();
+    if (parentId == null) return null;
 
-    return AlbumRef(id: parentId, title: parent['title'] as String? ?? '');
+    return AlbumRef(
+      id: parentId,
+      title: path.single['title'] as String? ?? '',
+    );
   }
 
   Future<AlbumPage> album({

@@ -41,43 +41,42 @@ PhotoviewClient _clientFor(HttpServer server) => PhotoviewClient(
 );
 
 void main() {
-  test('is the parent when the album\'s path holds it', () async {
+  test('is the one album the path holds', () async {
+    // As a real server answers for a year album under the root path: the
+    // root as the album's only owned ancestor. (`parentAlbum` comes back
+    // null from it here, which is why it is not asked for.)
     final server = await _serveAlbum({
-      'id': '11',
-      'parentAlbum': {'__typename': 'Album', 'id': '1', 'title': 'photos'},
+      'id': '5888',
       'path': [
-        {'__typename': 'Album', 'id': '1'},
+        {'__typename': 'Album', 'id': '5886', 'title': 'Papa'},
       ],
     });
     addTearDown(() => server.close(force: true));
 
-    final root = await _clientFor(server).ownedParentAlbum('11');
+    final root = await _clientFor(server).ownedParentAlbum('5888');
 
-    expect(root?.id, '1');
-    expect(root?.title, 'photos');
+    expect(root?.id, '5886');
+    expect(root?.title, 'Papa');
   });
 
-  test('is null for a parent the user does not own', () async {
-    // The server answers `parentAlbum` for anyone, but leaves an album the
-    // user does not own out of `path`.
-    final server = await _serveAlbum({
-      'id': '11',
-      'parentAlbum': {'__typename': 'Album', 'id': '1', 'title': 'shared'},
-      'path': <Object>[],
-    });
+  test('is null for a parent the user does not own, or none', () async {
+    // The server leaves an album the user does not own out of `path`.
+    final server = await _serveAlbum({'id': '11', 'path': <Object>[]});
     addTearDown(() => server.close(force: true));
 
     expect(await _clientFor(server).ownedParentAlbum('11'), isNull);
   });
 
-  test('is null for an album at the top of the disk', () async {
+  test('is null for an album further down', () async {
     final server = await _serveAlbum({
-      'id': '11',
-      'parentAlbum': null,
-      'path': <Object>[],
+      'id': '111',
+      'path': [
+        {'__typename': 'Album', 'id': '11', 'title': '2025'},
+        {'__typename': 'Album', 'id': '1', 'title': 'photos'},
+      ],
     });
     addTearDown(() => server.close(force: true));
 
-    expect(await _clientFor(server).ownedParentAlbum('11'), isNull);
+    expect(await _clientFor(server).ownedParentAlbum('111'), isNull);
   });
 }

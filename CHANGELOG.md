@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (27) — 2026-12-05
+## 1.7.0 (28) — 2026-12-05
 
 ### Added
 
@@ -39,6 +39,14 @@ shows the running version under Settings › Info.
   server reports no such phase, so only scans started in the app itself are
   shown this way, not those from the web interface or the server's
   schedule.
+
+### Fixed
+
+- The root album's scan buttons now appear on a real server. They were
+  found through the album's `parentAlbum`, which the server answers only
+  where it loaded the parent along anyway — never for a single album — so
+  the buttons stayed hidden. The root is now taken from the album's path,
+  which the server works out on every request.
 
 ## 1.6.0 (22) — 2026-12-03
 
