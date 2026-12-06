@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (30) — 2026-12-06
+## 1.7.0 (31) — 2026-12-06
 
 ### Added
 
@@ -66,6 +66,12 @@ shows the running version under Settings › Info.
   broke off again three times with growing pauses, and stops with "could
   not reach the server" when it is still out of reach, instead of listing
   hundreds of failed files.
+- **The progress bar of a copy to the phone keeps step with the file
+  count** beside it. It followed the bytes, from the sizes the server lists,
+  so it filled up early when the server sent more than it listed, and stood
+  full while deletions were still under way. It now counts the files, the
+  one under way by how much of it has arrived, and the bytes shown never
+  run past the total.
 
 ## 1.6.0 (22) — 2026-12-03
 

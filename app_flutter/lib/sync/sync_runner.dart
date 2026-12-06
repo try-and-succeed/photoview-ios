@@ -102,13 +102,27 @@ class SyncProgress {
   final int bytesTotal;
   final String? current;
 
+  /// How far the file under way has come, from 0 to 1.
+  final double currentFraction;
+
   const SyncProgress({
     required this.filesDone,
     required this.filesTotal,
     required this.bytesDone,
     required this.bytesTotal,
     this.current,
+    this.currentFraction = 0,
   });
+
+  /// The share of the files done, counting the one under way by its bytes,
+  /// or null before there is anything to count.
+  ///
+  /// By files rather than bytes, so the bar keeps step with the count
+  /// beside it: the sizes the server gives need not match what it sends,
+  /// and deleting moves no bytes at all.
+  double? get fraction => filesTotal == 0
+      ? null
+      : ((filesDone + currentFraction) / filesTotal).clamp(0.0, 1.0);
 }
 
 /// Carries out [plan]: copies first, then deletes, so a run cut off midway
@@ -213,15 +227,21 @@ Future<SyncOutcome> _runSync({
   var copied = 0;
   var deleted = 0;
 
-  void report([String? current, int inFlight = 0]) => onProgress?.call(
-    SyncProgress(
-      filesDone: done,
-      filesTotal: total,
-      bytesDone: bytesDone + inFlight,
-      bytesTotal: bytesTotal,
-      current: current,
-    ),
-  );
+  /// [inFlight] bytes of the [size] the file under way should have; capped
+  /// at that size, so the bytes shown never run past the total.
+  void report([String? current, int inFlight = 0, int size = 0]) {
+    final partial = inFlight.clamp(0, size);
+    onProgress?.call(
+      SyncProgress(
+        filesDone: done,
+        filesTotal: total,
+        bytesDone: bytesDone + partial,
+        bytesTotal: bytesTotal,
+        current: current,
+        currentFraction: size > 0 ? partial / size : 0,
+      ),
+    );
+  }
 
   bool ends(Object error) =>
       error is UnauthorizedException ||
@@ -240,7 +260,7 @@ Future<SyncOutcome> _runSync({
           file.url,
           fileName: file.name,
           cancellation: cancellation,
-          onProgress: (received) => report(file.path, received),
+          onProgress: (received) => report(file.path, received, file.size),
           via: client(),
         );
       } catch (error) {

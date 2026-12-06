@@ -397,6 +397,42 @@ void main() {
           retryDelays: const [Duration.zero, Duration.zero],
         );
 
+    test('the progress keeps step with the files, whatever sizes the server '
+        'gave', () async {
+      final local = LocalTree(rootId: 'root', entries: [_file('gone.jpg', 1)]);
+      // The server says 1 byte for files it sends 3 of, and a deletion
+      // moves no bytes at all.
+      final plan = planSync(
+        pair: _pair.copyWith(deleteMissing: true),
+        remote: [_remote('a.jpg', 1), _remote('b.jpg', 1)],
+        local: local.entries,
+      );
+      final seen = <SyncProgress>[];
+      await runSync(
+        plan: plan,
+        pair: _pair,
+        local: local,
+        session: _session,
+        fetcher: fetcher(),
+        folders: _MemoryFolders(),
+        cancellation: DownloadCancellation(),
+        onProgress: seen.add,
+      );
+
+      for (final progress in seen) {
+        expect(progress.bytesDone, lessThanOrEqualTo(progress.bytesTotal));
+        // Never ahead of the count beside it by more than the file under way.
+        expect(
+          progress.fraction!,
+          lessThanOrEqualTo((progress.filesDone + 1) / progress.filesTotal),
+        );
+      }
+      // Two copies done, the deletion still to come: two thirds, not full.
+      final beforeDeleting = seen.lastWhere((p) => p.current == 'gone.jpg');
+      expect(beforeDeleting.fraction, closeTo(2 / 3, 1e-9));
+      expect(seen.last.fraction, 1.0);
+    });
+
     test('downloads every file over one client, looking the server up '
         'once', () async {
       final server = flaky(0);

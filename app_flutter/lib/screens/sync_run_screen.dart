@@ -317,11 +317,7 @@ class _SyncRunScreenState extends ConsumerState<SyncRunScreen> {
     final progress = _progress;
     final bytesTotal = progress?.bytesTotal ?? 0;
     return [
-      LinearProgressIndicator(
-        value: progress == null || bytesTotal == 0
-            ? null
-            : (progress.bytesDone / bytesTotal).clamp(0.0, 1.0),
-      ),
+      LinearProgressIndicator(value: progress?.fraction),
       const SizedBox(height: 8),
       if (progress != null)
         Text(
