@@ -358,6 +358,72 @@ void main() {
       expect(outcome.copied, 1);
       expect(outcome.stoppedBy, isA<FolderAccessLost>());
     });
+
+    /// A server whose name cannot be looked up for the first [failing]
+    /// requests, counting the clients opened and the requests sent.
+    ({MediaFileFetcher fetcher, List<int> clients, List<String> asked})
+    flaky(int failing) {
+      final clients = <int>[];
+      final asked = <String>[];
+      final fetcher = MediaFileFetcher(
+        newClient: () {
+          clients.add(clients.length);
+          return MockClient.streaming((request, _) async {
+            asked.add(request.url.path);
+            if (asked.length <= failing) {
+              throw const SocketException("Failed host lookup: 'host'");
+            }
+            return http.StreamedResponse(Stream.value(List.filled(3, 1)), 200);
+          });
+        },
+        directory: () async => temp,
+      );
+      return (fetcher: fetcher, clients: clients, asked: asked);
+    }
+
+    Future<SyncOutcome> run(MediaFileFetcher fetcher, List<String> names) =>
+        runSync(
+          plan: planSync(
+            pair: _pair,
+            remote: [for (final name in names) _remote(name, 3)],
+            local: const [],
+          ),
+          pair: _pair,
+          local: const LocalTree(rootId: 'root', entries: []),
+          session: _session,
+          fetcher: fetcher,
+          folders: _MemoryFolders(),
+          cancellation: DownloadCancellation(),
+          retryDelays: const [Duration.zero, Duration.zero],
+        );
+
+    test('downloads every file over one client, looking the server up '
+        'once', () async {
+      final server = flaky(0);
+      final outcome = await run(server.fetcher, ['a.jpg', 'b.jpg', 'c.jpg']);
+      expect(outcome.copied, 3);
+      expect(server.clients, hasLength(1));
+    });
+
+    test('tries a download the network broke off again', () async {
+      final server = flaky(2);
+      final outcome = await run(server.fetcher, ['a.jpg', 'b.jpg']);
+      expect(outcome.copied, 2);
+      expect(outcome.failures, isEmpty);
+      expect(outcome.stoppedBy, isNull);
+      expect(server.asked, hasLength(4));
+    });
+
+    test('a server out of reach after every try ends the run instead of '
+        'failing each file', () async {
+      final server = flaky(1000);
+      final outcome = await run(server.fetcher, ['a.jpg', 'b.jpg', 'c.jpg']);
+      expect(outcome.copied, 0);
+      expect(outcome.failures, isEmpty);
+      expect(outcome.stoppedBy, isA<SocketException>());
+      // The first file, and the two new tries of it.
+      expect(server.asked, hasLength(3));
+    });
   });
 
   group('SyncRunScreen', () {

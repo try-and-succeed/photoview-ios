@@ -109,20 +109,24 @@ class MediaFileFetcher {
   /// sends no length, so a count is all there is. Cancelling through
   /// [cancellation] closes the connection, removes the partial file and
   /// throws [DownloadCancelledException].
+  ///
+  /// [via] is a client from [openClient] shared by several downloads, which
+  /// stays open afterwards; without it each download has a client of its own.
   Future<File> fetch(
     Session session,
     String url, {
     required String fileName,
     void Function(int received)? onProgress,
     DownloadCancellation? cancellation,
+    http.Client? via,
   }) async {
     if (cancellation?.isCancelled ?? false) {
       throw const DownloadCancelledException();
     }
 
-    final client = _newClient();
+    final client = via ?? _newClient();
     // Closing the client is what interrupts a request under way, whichever
-    // step it is on.
+    // step it is on. A shared one too: a cancelled run uses it no more.
     cancellation?.whenCancelled.then((_) => client.close());
 
     try {
@@ -140,9 +144,18 @@ class MediaFileFetcher {
       }
       rethrow;
     } finally {
-      client.close();
+      if (via == null) client.close();
     }
   }
+
+  /// A client for several [fetch] calls in a row, which the caller closes.
+  ///
+  /// It keeps its connection to the server open between downloads, so the
+  /// server's name is looked up once rather than for every file: a sync of
+  /// hundreds of files otherwise asks the network's name server hundreds of
+  /// times, and the phone remembers a failed answer for a while, failing the
+  /// files after it too.
+  http.Client openClient() => _newClient();
 
   Future<File> _fetch(
     http.Client client,

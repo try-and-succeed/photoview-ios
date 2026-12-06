@@ -1,3 +1,8 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
 import '../api/client.dart';
 import '../api/media_files.dart';
 import '../api/session.dart';
@@ -113,6 +118,10 @@ class SyncProgress {
 /// rejected sign-in, a folder that can no longer be reached and cancelling
 /// end the run, as every file after would fail the same way; the outcome
 /// then says what ended it and how far it got.
+///
+/// A download the network breaks off is tried again after each of
+/// [retryDelays]. A server still out of reach after the last ends the run
+/// too, rather than failing every file left in a row.
 Future<SyncOutcome> runSync({
   required SyncPlan plan,
   required SyncPair pair,
@@ -122,6 +131,59 @@ Future<SyncOutcome> runSync({
   required SyncFolders folders,
   required DownloadCancellation cancellation,
   void Function(SyncProgress progress)? onProgress,
+  List<Duration> retryDelays = syncRetryDelays,
+}) async {
+  var client = fetcher.openClient();
+  try {
+    return await _runSync(
+      plan: plan,
+      pair: pair,
+      local: local,
+      session: session,
+      fetcher: fetcher,
+      folders: folders,
+      cancellation: cancellation,
+      onProgress: onProgress,
+      retryDelays: retryDelays,
+      client: () => client,
+      reconnect: () {
+        client.close();
+        client = fetcher.openClient();
+      },
+    );
+  } finally {
+    client.close();
+  }
+}
+
+/// How long to wait before each new try of a download the network broke
+/// off: long enough for a name server or Wi-Fi to come back.
+const syncRetryDelays = [
+  Duration(seconds: 2),
+  Duration(seconds: 5),
+  Duration(seconds: 15),
+];
+
+/// Whether [error] is the network breaking off rather than the server
+/// answering, so trying again may work.
+bool _isTransient(Object error) =>
+    error is SocketException ||
+    error is http.ClientException ||
+    error is HttpException ||
+    error is TimeoutException;
+
+Future<SyncOutcome> _runSync({
+  required SyncPlan plan,
+  required SyncPair pair,
+  required LocalTree local,
+  required Session session,
+  required MediaFileFetcher fetcher,
+  required SyncFolders folders,
+  required DownloadCancellation cancellation,
+  required void Function(SyncProgress progress)? onProgress,
+  required List<Duration> retryDelays,
+  required http.Client Function() client,
+  required void Function() reconnect,
 }) async {
   final uri = pair.folderUri;
   final directories = <String, String>{
@@ -165,7 +227,39 @@ Future<SyncOutcome> runSync({
       error is UnauthorizedException ||
       error is FolderAccessLost ||
       error is DownloadCancelledException ||
+      // Still out of reach after every new try: so is every file left.
+      error is SocketException ||
       cancellation.isCancelled;
+
+  /// Downloads [file], trying again while the network breaks it off.
+  Future<File> download(RemoteFile file) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await fetcher.fetch(
+          session,
+          file.url,
+          fileName: file.name,
+          cancellation: cancellation,
+          onProgress: (received) => report(file.path, received),
+          via: client(),
+        );
+      } catch (error) {
+        if (cancellation.isCancelled ||
+            !_isTransient(error) ||
+            attempt >= retryDelays.length) {
+          rethrow;
+        }
+      }
+      report(file.path);
+      await Future.any([
+        Future<void>.delayed(retryDelays[attempt]),
+        cancellation.whenCancelled,
+      ]);
+      if (cancellation.isCancelled) throw const DownloadCancelledException();
+      // A fresh connection, which looks the server's name up again.
+      reconnect();
+    }
+  }
 
   SyncOutcome stop(Object error) => SyncOutcome(
     copied: copied,
@@ -191,13 +285,7 @@ Future<SyncOutcome> runSync({
     final file = copy.file;
     report(file.path);
     try {
-      final downloaded = await fetcher.fetch(
-        session,
-        file.url,
-        fileName: file.name,
-        cancellation: cancellation,
-        onProgress: (received) => report(file.path, received),
-      );
+      final downloaded = await download(file);
       try {
         await folders.writeFile(
           uri,

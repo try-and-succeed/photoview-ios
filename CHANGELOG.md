@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (29) — 2026-12-05
+## 1.7.0 (30) — 2026-12-06
 
 ### Added
 
@@ -57,6 +57,15 @@ shows the running version under Settings › Info.
   changed since its features were stored. With the new shape, the count of
   jobs left comes from the server, and a line under the list says how many
   more wait that it does not list.
+- **Copying an album to the phone no longer fails most files after a short
+  network hiccup.** Each file was downloaded over a connection of its own,
+  so the server's name was looked up for every one of them; when the
+  network's name server failed to answer once, the phone remembered that
+  answer, and every file after it failed with "Failed host lookup". The
+  copy now keeps one connection for all files, tries a file the network
+  broke off again three times with growing pauses, and stops with "could
+  not reach the server" when it is still out of reach, instead of listing
+  hundreds of failed files.
 
 ## 1.6.0 (22) — 2026-12-03
 

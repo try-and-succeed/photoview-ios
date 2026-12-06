@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import '../api/capabilities.dart';
 import '../api/client.dart';
@@ -42,6 +43,9 @@ String describeError(Object? error, AppLocalizations l10n) => switch (error) {
     CertificateFileProblem.invalidBase64 => l10n.certFileInvalidBase64,
   },
   TimeoutException() => l10n.errorTimeout,
+  // A download's, which the GraphQL client would have turned into an
+  // ApiException.
+  SocketException(:final message) => l10n.errorUnreachable(message),
   AccountChangedException() => l10n.errorAccountChanged,
   FolderAccessLost() => l10n.syncFolderLost,
   FolderWriteFailed(:final detail) => l10n.syncWriteFailed(detail),

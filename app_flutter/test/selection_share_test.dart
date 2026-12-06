@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:photoview/api/client.dart';
 import 'package:photoview/api/media_files.dart';
 import 'package:photoview/api/models.dart';
@@ -63,6 +64,7 @@ class _FakeFetcher extends MediaFileFetcher {
     required String fileName,
     void Function(int received)? onProgress,
     DownloadCancellation? cancellation,
+    http.Client? via,
   }) async {
     fetched.add(url);
 
