@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.0 (31) — 2026-12-06
+## 1.7.0 (32) — 2026-12-06
 
 ### Added
 
@@ -39,6 +39,14 @@ shows the running version under Settings › Info.
   server reports no such phase, so only scans started in the app itself are
   shown this way, not those from the web interface or the server's
   schedule.
+- **A copy pair can be removed where it is used**: with the bin beside
+  each pair in the choice an album's copy button offers, and with the bin
+  in the pair's form. Until now only the menu of the list under Settings
+  had it. As there, only the pair is forgotten; the files already copied
+  stay on the phone.
+- **A scrollbar on the copy screen**, kept on screen and draggable, for
+  the list of files to delete or of those that failed, which can run to
+  thousands.
 
 ### Fixed
 

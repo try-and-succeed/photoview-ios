@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:photoview/api/client.dart';
 import 'package:photoview/api/media_files.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
+import 'package:photoview/screens/sync_pairs_screen.dart';
 import 'package:photoview/screens/sync_run_screen.dart';
 import 'package:photoview/state/auth.dart';
 import 'package:photoview/state/sync_pairs.dart';
@@ -513,6 +515,8 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('gone.jpg'), findsOneWidget);
+      // Kept on screen, for a list of files to delete that runs long.
+      expect(find.byType(Scrollbar), findsOneWidget);
       expect(folders.written, isEmpty);
       expect(folders.deleted, isEmpty);
 
@@ -560,6 +564,83 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Choose folder'), findsOneWidget);
+    });
+  });
+
+  group('removing a pair', () {
+    Future<_HeldPairs> open(WidgetTester tester, Widget home) async {
+      final held = _HeldPairs([_pair]);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            syncPairsProvider.overrideWith(() => held),
+          ],
+          child: localizedApp(home: home),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return held;
+    }
+
+    Future<void> confirm(WidgetTester tester) async {
+      expect(
+        find.textContaining('Stop copying Trip to'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('from its form, which then closes', (tester) async {
+      final held = await open(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SyncPairEditScreen(pair: _pair, isNew: false),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+
+      expect(held.removed, ['p1']);
+      expect(find.byType(SyncPairEditScreen), findsNothing);
+    });
+
+    testWidgets('from the choice an album offers', (tester) async {
+      final held = await open(
+        tester,
+        Consumer(
+          builder: (context, ref, _) => TextButton(
+            onPressed: () => openAlbumSync(
+              context,
+              ref,
+              albumId: _pair.albumId,
+              albumTitle: _pair.albumTitle,
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      await confirm(tester);
+
+      expect(held.removed, ['p1']);
+      // Nothing opened in its place.
+      expect(find.byType(SyncRunScreen), findsNothing);
     });
   });
 
@@ -636,5 +717,22 @@ class _LosingFolders extends _MemoryFolders {
       sourcePath: sourcePath,
       replaceId: replaceId,
     );
+  }
+}
+
+/// Pairs held in memory that can be removed, recording which were.
+class _HeldPairs extends SyncPairsNotifier {
+  _HeldPairs(this.initial);
+
+  final List<SyncPair> initial;
+  final removed = <String>[];
+
+  @override
+  Future<List<SyncPair>> build() async => initial;
+
+  @override
+  Future<void> remove(SyncPair pair) async {
+    removed.add(pair.id);
+    state = AsyncData([for (final p in await future) if (p.id != pair.id) p]);
   }
 }

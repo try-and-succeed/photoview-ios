@@ -43,6 +43,10 @@ class _SyncRunScreenState extends ConsumerState<SyncRunScreen> {
   SyncProgress? _progress;
   SyncOutcome? _outcome;
   DownloadCancellation _cancellation = DownloadCancellation();
+
+  /// Shared by the list and its scrollbar, which needs it to know what it
+  /// scrolls.
+  final _scroll = ScrollController();
   late final Future<void> Function(bool) _screenAwake = ref.read(
     screenAwakeProvider,
   );
@@ -60,6 +64,7 @@ class _SyncRunScreenState extends ConsumerState<SyncRunScreen> {
   @override
   void dispose() {
     _cancellation.cancel();
+    _scroll.dispose();
     _screenAwake(false).catchError((_) {});
     super.dispose();
   }
@@ -259,7 +264,18 @@ class _SyncRunScreenState extends ConsumerState<SyncRunScreen> {
         children.addAll(_outcomeView(context, l10n, _outcome!));
     }
 
-    return ListView(padding: const EdgeInsets.all(16), children: children);
+    // A scrollbar kept on screen and draggable: the list of files to delete,
+    // or of those that failed, can run to thousands.
+    return Scrollbar(
+      controller: _scroll,
+      interactive: true,
+      thumbVisibility: true,
+      child: ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.all(16),
+        children: children,
+      ),
+    );
   }
 
   List<Widget> _planView(

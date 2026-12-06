@@ -49,37 +49,6 @@ class SyncPairTile extends ConsumerWidget {
 
   const SyncPairTile({super.key, required this.pair});
 
-  Future<void> _remove(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(
-          l10n.syncPairRemoveQuestion(pair.albumTitle, pair.folderLabel),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(l10n.syncPairRemove),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    try {
-      await ref.read(syncPairsProvider.notifier).remove(pair);
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.syncPairNotSaved(describeError(error, l10n)))),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -98,7 +67,7 @@ class SyncPairTile extends ConsumerWidget {
                   builder: (_) => SyncPairEditScreen(pair: pair, isNew: false),
                 ),
               )
-            : _remove(context, ref),
+            : removeSyncPair(context, ref, pair),
         itemBuilder: (context) => [
           PopupMenuItem(
             value: true,
@@ -117,6 +86,47 @@ class SyncPairTile extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// Asks whether to forget [pair] and does, returning whether it is gone.
+///
+/// Only the pair: the files already copied stay in the folder.
+Future<bool> removeSyncPair(
+  BuildContext context,
+  WidgetRef ref,
+  SyncPair pair,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final notifier = ref.read(syncPairsProvider.notifier);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: Text(
+        l10n.syncPairRemoveQuestion(pair.albumTitle, pair.folderLabel),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: Text(l10n.actionCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: Text(l10n.syncPairRemove),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true) return false;
+  try {
+    await notifier.remove(pair);
+    return true;
+  } catch (error) {
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.syncPairNotSaved(describeError(error, l10n)))),
+    );
+    return false;
   }
 }
 
@@ -177,7 +187,7 @@ Future<void> openAlbumSync(
   if (!context.mounted) return;
 
   // A record, so "another folder" (no pair) is told apart from dismissing.
-  final picked = await showDialog<({SyncPair? pair})>(
+  final picked = await showDialog<({SyncPair? pair, bool remove})>(
     context: context,
     builder: (context) => SimpleDialog(
       title: Text(l10n.syncChooseTitle(albumTitle)),
@@ -187,19 +197,27 @@ Future<void> openAlbumSync(
             leading: const Icon(Icons.folder_outlined),
             title: Text(pair.folderLabel),
             subtitle: Text(describeSyncPair(pair, l10n)),
-            onTap: () => Navigator.of(context).pop((pair: pair)),
+            onTap: () => Navigator.of(context).pop((pair: pair, remove: false)),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.syncPairRemove,
+              onPressed: () =>
+                  Navigator.of(context).pop((pair: pair, remove: true)),
+            ),
           ),
         ListTile(
           leading: const Icon(Icons.create_new_folder_outlined),
           title: Text(l10n.syncChooseNew),
-          onTap: () => Navigator.of(context).pop((pair: null)),
+          onTap: () => Navigator.of(context).pop((pair: null, remove: false)),
         ),
       ],
     ),
   );
   if (picked == null) return;
   final pair = picked.pair;
-  if (pair == null) {
+  if (pair != null && picked.remove) {
+    if (context.mounted) await removeSyncPair(context, ref, pair);
+  } else if (pair == null) {
     openNew();
   } else {
     await navigator.push(
@@ -285,6 +303,21 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.isNew ? l10n.syncPairNew : l10n.syncPairEdit),
+        actions: [
+          if (!widget.isNew)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: l10n.syncPairRemove,
+              onPressed: _busy
+                  ? null
+                  : () async {
+                      final navigator = Navigator.of(context);
+                      if (await removeSyncPair(context, ref, widget.pair)) {
+                        navigator.pop();
+                      }
+                    },
+            ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
