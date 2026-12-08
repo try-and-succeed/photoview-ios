@@ -1349,6 +1349,7 @@ List<PersonPhoto> personPhotosFrom(Map<String, dynamic>? faceGroup) {
         // A tile stands for all of the person's faces on the photo, so it is
         // confirmed only when all of them are, and up for review when any is.
         verified: photo.verified.every((v) => v),
+        anyVerified: photo.verified.any((v) => v),
         needsReview: photo.review.any((r) => r),
       ),
   ];

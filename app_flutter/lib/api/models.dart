@@ -218,6 +218,10 @@ class PersonPhoto {
   /// server that does not know about confirming.
   final bool verified;
 
+  /// At least one face behind this tile has been confirmed, which is enough
+  /// to compare other faces with.
+  final bool anyVerified;
+
   /// At least one face behind this tile was placed or checked by an automatic
   /// run and is waiting to be looked at.
   final bool needsReview;
@@ -226,8 +230,9 @@ class PersonPhoto {
     required this.media,
     required this.faceIds,
     this.verified = false,
+    bool? anyVerified,
     this.needsReview = false,
-  });
+  }) : anyVerified = anyVerified ?? verified;
 }
 
 /// One face the detector found on a photo, and the person it is filed under.

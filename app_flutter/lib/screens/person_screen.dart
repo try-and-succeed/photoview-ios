@@ -363,7 +363,7 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
         builder: (_) => PersonMatchesScreen(
           person: widget.faceGroup,
           name: _label ?? l10n.personUnlabeled,
-          hasConfirmed: photos.isEmpty || photos.any((p) => p.verified),
+          hasConfirmed: photos.isEmpty || photos.any((p) => p.anyVerified),
         ),
       ),
     );

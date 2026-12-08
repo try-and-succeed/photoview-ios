@@ -188,6 +188,27 @@ void main() {
     expect(find.byType(FilledButton), findsNothing);
   });
 
+  testWidgets('one confirmed face of two on a photo is enough to search', (
+    tester,
+  ) async {
+    final client = _MatchClient(
+      photos: personPhotosFrom({
+        'imageFaces': [
+          for (final verified in [true, false])
+            {
+              'id': verified ? 1 : 2,
+              'verified': verified,
+              'media': {'id': 'm1', 'type': 'Photo', 'title': 'm1.jpg'},
+            },
+        ],
+      }),
+      unlabeled: ['u1'],
+    );
+    expect(client.photos.single.verified, isFalse);
+    await _openMatches(tester, client);
+    expect(client.comparisons, hasLength(1));
+  });
+
   testWidgets('without a confirmed face it does not search at all', (
     tester,
   ) async {
