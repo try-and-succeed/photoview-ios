@@ -29,10 +29,12 @@ class AlbumsScreen extends ConsumerWidget {
     // The root album this list leaves out, if there is one — the only way to
     // take in a folder made at the top of the root path. Absent while it is
     // being found and when finding it failed: the list works without it, and
-    // pulling it down asks again.
+    // pulling it down asks again. Without the previous answer, which a reload
+    // keeps: after switching servers that is the other server's album, and
+    // its id would scan whatever album has it here.
     final canScan = ref.watch(hasCapabilityProvider(Capability.scanner));
     final hiddenRoot = canScan
-        ? ref.watch(hiddenRootAlbumProvider).valueOrNull
+        ? ref.watch(hiddenRootAlbumProvider).unwrapPrevious().valueOrNull
         : null;
     final canScanNew = ref.watch(
       hasCapabilityProvider(Capability.scanAlbumNewSubAlbums),

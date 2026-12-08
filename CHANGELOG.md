@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (43) — 2026-12-08
+## 1.7.1 (44) — 2026-12-08
 
 ### Fixed
 
@@ -41,6 +41,9 @@ shows the running version under Settings › Info.
   not saved with it.
 - A server that went back to the older scanner queue is remembered as such,
   instead of being asked for the newer one on every update.
+- Right after switching servers, the scan buttons in the album list no
+  longer carry the other server's root album; they come back once this
+  server's is known.
 
 ## 1.7.0 (32) — 2026-12-06
 
