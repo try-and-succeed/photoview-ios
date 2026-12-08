@@ -274,6 +274,22 @@ void main() {
     });
   });
 
+  test('a file moved aside for a newer one is cleared only once that one is '
+      'there', () {
+    final plan = planSync(
+      pair: _pair.copyWith(deleteMissing: true),
+      remote: [_remote('a.jpg', 3), _remote('b.jpg', 3)],
+      local: [
+        _file('a.jpg$replacedFileSuffix', 1),
+        _file('b.jpg$replacedFileSuffix', 1),
+        _file('B.jpg', 3),
+      ],
+    );
+    expect(plan.copies.map((c) => c.file.path), ['a.jpg']);
+    expect(plan.leftovers.map((l) => l.path), ['b.jpg$replacedFileSuffix']);
+    expect(plan.deletions, isEmpty);
+  });
+
   group('collectRemoteFiles', () {
     test('puts sub-albums into folders, filters and pages', () async {
       final client = _AlbumClient(

@@ -69,6 +69,11 @@ class FolderWriteFailed implements Exception {
 /// cut off, and is removed on the next run.
 const partFileSuffix = '.photoview-part';
 
+/// The end of the name a file has while the native side puts a newer one in
+/// its place. One left behind is from a run killed at that moment, and is
+/// the only copy on the phone until the file is copied again.
+const replacedFileSuffix = '.photoview-old';
+
 /// Folders on the phone that files from the server are copied into.
 ///
 /// Behind a provider, as the real one needs the platform: a test swaps in a

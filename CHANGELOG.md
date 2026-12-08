@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (37) — 2026-12-08
+## 1.7.1 (38) — 2026-12-08
 
 ### Fixed
 
@@ -25,6 +25,10 @@ shows the running version under Settings › Info.
   failures instead of being passed over.
 - A file the phone refuses to delete is listed as failed instead of being
   counted as deleted.
+- **Replacing a file on the phone can no longer lose both versions.** The
+  old one was deleted before the new one had its name; if that last step
+  failed, neither was left. The old one is now kept until the new one is in
+  place, and comes back if that fails.
 
 ## 1.7.0 (32) — 2026-12-06
 
