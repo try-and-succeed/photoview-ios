@@ -511,6 +511,44 @@ void main() {
       expect(server.asked, hasLength(4));
     });
 
+    /// Answers every file but those [stalls] picks, which time out.
+    ({MediaFileFetcher fetcher, List<String> asked}) stalling(
+      bool Function(String path) stalls,
+    ) {
+      final asked = <String>[];
+      return (
+        fetcher: MediaFileFetcher(
+          newClient: () => MockClient.streaming((request, _) async {
+            asked.add(request.url.path);
+            if (stalls(request.url.path)) throw TimeoutException('stalled');
+            return http.StreamedResponse(Stream.value([1, 1, 1]), 200);
+          }),
+          directory: () async => temp,
+        ),
+        asked: asked,
+      );
+    }
+
+    test('a server that stops answering ends the run after a few files', () async {
+      final server = stalling((_) => true);
+      final outcome = await run(server.fetcher, [
+        for (var i = 0; i < 20; i++) '$i.jpg',
+      ]);
+      expect(outcome.stoppedBy, isA<TimeoutException>());
+      // Three tries each.
+      expect(server.asked, hasLength(syncMaxBrokenOff * 3));
+    });
+
+    test('single files that stall do not keep the others back', () async {
+      final server = stalling((path) => path.contains('bad'));
+      final outcome = await run(server.fetcher, [
+        'bad1.jpg', 'bad2.jpg', 'a.jpg', 'bad3.jpg', 'b.jpg', //
+      ]);
+      expect(outcome.stoppedBy, isNull);
+      expect(outcome.copied, 2);
+      expect(outcome.failures, hasLength(3));
+    });
+
     test('a server out of reach after every try ends the run instead of '
         'failing each file', () async {
       final server = flaky(1000);

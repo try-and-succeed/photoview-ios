@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (34) — 2026-12-08
+## 1.7.1 (35) — 2026-12-08
 
 ### Fixed
 
@@ -18,6 +18,9 @@ shows the running version under Settings › Info.
   that differ only in case or in characters such as `:` and `?` ended up at
   one path, and all but the first were left out without a word. The others
   now carry a number, as in `a_b (12).jpg`.
+- **A copy ends when the server stops answering**, after three files in a
+  row, instead of waiting out the time limit for every file left. A single
+  file the server cannot deliver still does not hold up the others.
 
 ## 1.7.0 (32) — 2026-12-06
 

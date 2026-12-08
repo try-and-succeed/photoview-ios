@@ -176,7 +176,9 @@ class SyncProgress {
 ///
 /// A download the network breaks off is tried again after each of
 /// [retryDelays]. A server still out of reach after the last ends the run
-/// too, rather than failing every file left in a row.
+/// too, rather than failing every file left in a row. One that is reached but
+/// stops answering gets [syncMaxBrokenOff] files in a row: a single file it
+/// cannot deliver must not keep the ones after it from being copied.
 Future<SyncOutcome> runSync({
   required SyncPlan plan,
   required SyncPair pair,
@@ -218,6 +220,10 @@ const syncRetryDelays = [
   Duration(seconds: 5),
   Duration(seconds: 15),
 ];
+
+/// How many files in a row may stay broken off after every new try before
+/// the run ends.
+const syncMaxBrokenOff = 3;
 
 /// Whether [error] is the network breaking off rather than the server
 /// answering, so trying again may work.
@@ -340,6 +346,7 @@ Future<SyncOutcome> _runSync({
     }
   }
 
+  var brokenOff = 0;
   for (final copy in plan.copies) {
     if (cancellation.isCancelled) {
       return stop(const DownloadCancelledException());
@@ -360,8 +367,11 @@ Future<SyncOutcome> _runSync({
         await discardDownload(downloaded);
       }
       copied++;
+      brokenOff = 0;
     } catch (error) {
       if (ends(error)) return stop(error);
+      brokenOff = _isTransient(error) ? brokenOff + 1 : 0;
+      if (brokenOff >= syncMaxBrokenOff) return stop(error);
       failures.add((path: file.path, error: error));
     }
     done++;
