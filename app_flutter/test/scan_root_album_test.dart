@@ -70,6 +70,7 @@ class _LibraryClient extends PhotoviewClient {
   }) async {
     scans.add((albumId: albumId, onlyNew: onlyNewSubAlbums));
     await walk?.future;
+    if (scanError case final error?) throw error;
     return 'Scanner started';
   }
 }
@@ -195,6 +196,27 @@ void main() {
         find.text('Scanning this album and its new folders.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('says that a scan failed after its message was closed', (
+      tester,
+    ) async {
+      final client = await open(tester, root: root)
+        ..walk = Completer()
+        ..scanError = const ApiException('disk gone');
+      await tester.tap(scanRootNew);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      client.walk!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('disk gone'), findsOneWidget);
     });
 
     testWidgets("never offers another server's root album", (tester) async {

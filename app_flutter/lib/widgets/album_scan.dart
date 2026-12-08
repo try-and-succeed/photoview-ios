@@ -108,6 +108,11 @@ Future<void> _scan(
     ),
   );
 
+  // Closing a message that is gone already throws, or closes the one shown in
+  // its place — and "Show" closes it, as does another scan.
+  var findingShown = true;
+  finding.closed.then((_) => findingShown = false);
+
   try {
     await ref
         .read(scannerProvider.notifier)
@@ -131,7 +136,7 @@ Future<void> _scan(
   } catch (error) {
     // The server is no longer walking anything for this request. Only this
     // message: another may have taken its place in the meantime.
-    finding.close();
+    if (findingShown) finding.close();
     if (!context.mounted) return;
 
     // Never retried on its own: the server may already have accepted the
