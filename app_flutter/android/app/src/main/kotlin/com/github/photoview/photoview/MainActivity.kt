@@ -12,6 +12,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -66,10 +67,7 @@ class MainActivity : FlutterActivity() {
             "delete" -> inBackground(result) {
                 val tree = Uri.parse(call.argument<String>("uri"))
                 val id = call.argument<String>("id")!!
-                DocumentsContract.deleteDocument(
-                    contentResolver,
-                    DocumentsContract.buildDocumentUriUsingTree(tree, id),
-                )
+                delete(DocumentsContract.buildDocumentUriUsingTree(tree, id))
                 null
             }
             else -> result.notImplemented()
@@ -224,6 +222,14 @@ class MainActivity : FlutterActivity() {
             name,
         ) ?: throw FileNotFoundException("Cannot create folder $name")
         return DocumentsContract.getDocumentId(created)
+    }
+
+    /** Deletes [document]. The system answers false, rather than throwing,
+     *  for some failures; that must not pass for deleted. */
+    private fun delete(document: Uri) {
+        if (!DocumentsContract.deleteDocument(contentResolver, document)) {
+            throw IOException("Cannot delete ${document.lastPathSegment}")
+        }
     }
 
     /** Copies [sourcePath] into the folder [parentId] as [name].
