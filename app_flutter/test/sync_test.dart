@@ -781,6 +781,103 @@ void main() {
     });
   });
 
+  group('leaving a screen while it waits', () {
+    final navigator = GlobalKey<NavigatorState>();
+
+    /// [screen] on top of a page that says "below", on top of the first one.
+    Future<void> open(
+      WidgetTester tester,
+      Widget screen,
+      List<Override> overrides,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides,
+          child: localizedApp(
+            home: Navigator(
+              key: navigator,
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('first')),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final page in [const Scaffold(body: Text('below')), screen]) {
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(builder: (_) => page),
+        );
+      }
+      // Not settled: a run that is reading shows a bar that never rests.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('an album does not open the form afterwards', (tester) async {
+      final gate = Completer<void>();
+      await open(
+        tester,
+        Consumer(
+          builder: (context, ref, _) => TextButton(
+            onPressed: () =>
+                openAlbumSync(context, ref, albumId: 'a', albumTitle: 'Trip'),
+            child: const Text('copy'),
+          ),
+        ),
+        [
+          syncPairsProvider.overrideWith(() => _HeldPairs([], gate: gate)),
+        ],
+      );
+      await tester.tap(find.text('copy'));
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncPairEditScreen), findsNothing);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('a removed pair does not close the page below its form', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final held = _HeldPairs([_pair], removing: gate);
+      await open(tester, const SyncPairEditScreen(pair: _pair, isNew: false), [
+        syncPairsProvider.overrideWith(() => held),
+      ]);
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+      await tester.pumpAndSettle();
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(held.removed, ['p1']);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('an expired sign-in is not shown on a run already left', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await open(tester, const SyncRunScreen(pair: _pair), [
+        authProvider.overrideWith(() => _SlowExpiry(gate)),
+        sessionProvider.overrideWithValue(_session),
+        clientProvider.overrideWithValue(null),
+        syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        screenAwakeProvider.overrideWithValue((_) async {}),
+        syncPairsProvider.overrideWith(_SavedPairs.new),
+      ]);
+      navigator.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      gate.complete();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('SyncPairsNotifier', () {
     test('a failed read is an error, not an empty list that the next save '
         'would store', () async {
@@ -914,6 +1011,16 @@ class _FlakyStore extends Fake implements FlutterSecureStorage {
   }
 }
 
+/// Takes until [gate] completes to note that a sign-in expired.
+class _SlowExpiry extends _FixedAuth {
+  _SlowExpiry(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> sessionExpired(Session expired) => gate.future;
+}
+
 /// Pairs that are saved in memory only. The settings store queues its
 /// writes in a static future, which a write left pending in a widget test's
 /// fake time would hold up for every later test.
@@ -950,16 +1057,24 @@ class _LosingFolders extends _MemoryFolders {
 
 /// Pairs held in memory that can be removed, recording which were.
 class _HeldPairs extends SyncPairsNotifier {
-  _HeldPairs(this.initial);
+  _HeldPairs(this.initial, {this.gate, this.removing});
 
   final List<SyncPair> initial;
+
+  /// When set, the pairs are read, or one is removed, once this completes.
+  final Completer<void>? gate;
+  final Completer<void>? removing;
   final removed = <String>[];
 
   @override
-  Future<List<SyncPair>> build() async => initial;
+  Future<List<SyncPair>> build() async {
+    await gate?.future;
+    return initial;
+  }
 
   @override
   Future<void> remove(SyncPair pair) async {
+    await removing?.future;
     removed.add(pair.id);
     state = AsyncData([for (final p in await future) if (p.id != pair.id) p]);
   }

@@ -174,6 +174,8 @@ Future<void> openAlbumSync(
     messenger.showSnackBar(SnackBar(content: Text(describeError(error, l10n))));
     return;
   }
+  // The album may have been left while the pairs were read.
+  if (!context.mounted) return;
 
   void openNew() => navigator.push(
     MaterialPageRoute<void>(
@@ -194,7 +196,6 @@ Future<void> openAlbumSync(
     openNew();
     return;
   }
-  if (!context.mounted) return;
 
   // A record, so "another folder" (no pair) is told apart from dismissing.
   final picked = await showDialog<({SyncPair? pair, bool remove})>(
@@ -322,9 +323,15 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
                   ? null
                   : () async {
                       final navigator = Navigator.of(context);
-                      if (await removeSyncPair(context, ref, widget.pair)) {
-                        navigator.pop();
-                      }
+                      final form = ModalRoute.of(context);
+                      final gone = await removeSyncPair(
+                        context,
+                        ref,
+                        widget.pair,
+                      );
+                      // Only the form: left in the meantime, it is the
+                      // screen below that would close.
+                      if (gone && (form?.isCurrent ?? false)) navigator.pop();
                     },
             ),
         ],
