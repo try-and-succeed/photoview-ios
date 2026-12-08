@@ -100,8 +100,13 @@ const _identifyingFields = <Capability, Set<String>>{
     'cancelAllScanJobs',
   },
   // On a list-shaped server the count is refused on the job type, and on one
-  // without the scanner the whole field is.
-  Capability.scannerQueueCounts: {'scannerQueueStatus', 'runningCount'},
+  // without the scanner the whole field is. The real request names `jobs`
+  // first, so that is the field a list-shaped server refuses it on.
+  Capability.scannerQueueCounts: {
+    'scannerQueueStatus',
+    'runningCount',
+    'jobs',
+  },
   Capability.faceGroupCountDirection: {'countDirection'},
   Capability.faceVerification: {
     'verifiedFaceCount',

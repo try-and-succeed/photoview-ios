@@ -454,6 +454,11 @@ void main() {
         Capability.scanner,
         Capability.scanAlbumNewSubAlbums,
       });
+      expect(
+        UnsupportedFieldException(field: 'jobs', type: 'ScannerQueueItem')
+            .ruledOut,
+        {Capability.scannerQueueCounts},
+      );
       expect(UnsupportedFieldException(field: 'onlyNewSubAlbums').ruledOut, {
         Capability.scanAlbumNewSubAlbums,
       });

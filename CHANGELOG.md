@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (42) — 2026-12-08
+## 1.7.1 (43) — 2026-12-08
 
 ### Fixed
 
@@ -39,6 +39,8 @@ shows the running version under Settings › Info.
   something no longer opens or closes another screen afterwards.
 - Access to a folder picked for a copy pair is given back when the pair is
   not saved with it.
+- A server that went back to the older scanner queue is remembered as such,
+  instead of being asked for the newer one on every update.
 
 ## 1.7.0 (32) — 2026-12-06
 
