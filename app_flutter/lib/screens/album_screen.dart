@@ -8,17 +8,17 @@ import '../api/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/capabilities.dart';
 import '../state/library.dart';
-import '../state/scanner.dart';
-import '../widgets/action_failure.dart';
 import '../widgets/scrollable_view.dart';
 import '../widgets/album_download.dart';
 import '../widgets/album_grid.dart';
+import '../widgets/album_scan.dart';
 import '../widgets/async_states.dart';
 import '../widgets/fullscreen_gallery.dart';
 import '../widgets/load_more.dart';
 import '../widgets/media_grid.dart';
 import '../widgets/share_selection.dart';
-import 'scanner_screen.dart';
+import '../sync/sync_folders.dart';
+import 'sync_pairs_screen.dart';
 
 class AlbumScreen extends ConsumerStatefulWidget {
   final String albumId;
@@ -131,112 +131,6 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
 
   void _clearSelection() => setState(_selected.clear);
 
-  /// Starts a scan and points the user at the queue.
-  ///
-  /// What gets queued are this album's sub-albums, so the queue will usually
-  /// not list this album by name — the message says so rather than leaving the
-  /// user to wonder whether anything happened.
-  ///
-  /// [onlyNewSubAlbums] takes in only what is new; see [_askScan].
-  Future<void> _scan(
-    BuildContext context,
-    WidgetRef ref, {
-    bool onlyNewSubAlbums = false,
-  }) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = AppLocalizations.of(context);
-
-    // Captured before the await: the SnackBar outlives this screen, and its
-    // action must not look a Navigator up from a context that is by then
-    // deactivated.
-    final navigator = Navigator.of(context);
-
-    try {
-      await ref
-          .read(scannerProvider.notifier)
-          .scanAlbum(albumId, onlyNewSubAlbums: onlyNewSubAlbums);
-
-      // One message at a time: tapping twice otherwise queues two identical
-      // answers, and a later failure waits behind them.
-      messenger
-        ..removeCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              onlyNewSubAlbums
-                  ? l10n.albumScanNewStarted
-                  : l10n.albumScanStarted,
-            ),
-            action: SnackBarAction(
-              label: l10n.actionShow,
-              onPressed: () => showScanner(navigator),
-            ),
-          ),
-        );
-    } catch (error) {
-      if (!context.mounted) return;
-
-      // Never retried on its own: the server may already have accepted the
-      // request, and a second one would run all the same. Accepting a
-      // certificate is the user asking for exactly that, so that path — and
-      // only that one — tries again.
-      await showActionFailure(
-        context,
-        ref,
-        error: error,
-        message: l10n.albumScanFailed,
-        retry: () => _scan(context, ref, onlyNewSubAlbums: onlyNewSubAlbums),
-      );
-    }
-  }
-
-  /// Asks which scan to run, where the server offers both; otherwise starts
-  /// the full one at once, as before.
-  ///
-  /// The quick one is for a year album that got a new month: it reads the
-  /// album's own photos and takes in the new folders, without going through
-  /// every month that is there already.
-  Future<void> _askScan(BuildContext context, WidgetRef ref) async {
-    if (!ref.read(hasCapabilityProvider(Capability.scanAlbumNewSubAlbums))) {
-      return _scan(context, ref);
-    }
-
-    final l10n = AppLocalizations.of(context);
-    final onlyNew = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.albumScanTooltip),
-        contentPadding: const EdgeInsets.symmetric(vertical: 16),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.create_new_folder_outlined),
-              title: Text(l10n.albumScanNew),
-              subtitle: Text(l10n.albumScanNewHint),
-              onTap: () => Navigator.of(context).pop(true),
-            ),
-            ListTile(
-              leading: const Icon(Icons.account_tree_outlined),
-              title: Text(l10n.albumScanAll),
-              subtitle: Text(l10n.albumScanAllHint),
-              onTap: () => Navigator.of(context).pop(false),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.actionCancel),
-          ),
-        ],
-      ),
-    );
-
-    if (onlyNew == null || !context.mounted) return;
-    await _scan(context, ref, onlyNewSubAlbums: onlyNew);
-  }
-
   /// Sends the ticked photos to another app, then leaves the picking mode.
   Future<void> _shareSelection(List<MediaItem> media) async {
     final chosen = [for (final item in media) if (_selected.contains(item.id)) item];
@@ -316,11 +210,22 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                     albumTitle: title,
                   ),
                 ),
+                if (ref.watch(syncFoldersProvider).isSupported)
+                  IconButton(
+                    icon: const Icon(Icons.phone_android),
+                    tooltip: l10n.syncTitle,
+                    onPressed: () => openAlbumSync(
+                      context,
+                      ref,
+                      albumId: albumId,
+                      albumTitle: title,
+                    ),
+                  ),
                 if (ref.watch(hasCapabilityProvider(Capability.scanner)))
                   IconButton(
                     icon: const Icon(Icons.radar),
                     tooltip: l10n.albumScanTooltip,
-                    onPressed: () => _askScan(context, ref),
+                    onPressed: () => askAlbumScan(context, ref, albumId),
                   ),
               ],
             ),

@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:graphql/client.dart';
 
+import '../util/word_filter.dart';
+
 import 'capabilities.dart';
 import 'models.dart';
 import 'queries.dart';
@@ -656,6 +658,33 @@ class PhotoviewClient {
         .toList();
   }
 
+  /// The album [albumId] sits in, for an album at the top of the user's
+  /// albums: the root album the album list leaves out, if the user owns it;
+  /// otherwise null.
+  ///
+  /// Taken from the album's `path` — see [albumParentQuery]. Such an album's
+  /// owned ancestors are that root alone, so a path of exactly one album is
+  /// the answer. An empty one means the parent is someone else's, or there
+  /// is none; a longer one means the album is not at the top, and rather
+  /// than lean on the order the server lists ancestors in, nothing is
+  /// offered.
+  Future<AlbumRef?> ownedParentAlbum(String albumId) async {
+    final data = await _query(albumParentQuery, {'albumID': albumId});
+    final album = data['album'] as Map<String, dynamic>?;
+    final path = (album?['path'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    if (path.length != 1) return null;
+
+    final parentId = path.single['id']?.toString();
+    if (parentId == null) return null;
+
+    return AlbumRef(
+      id: parentId,
+      title: path.single['title'] as String? ?? '',
+    );
+  }
+
   Future<AlbumPage> album({
     required String albumId,
     required int limit,
@@ -684,6 +713,28 @@ class PhotoviewClient {
           .map((e) => AlbumItem.fromJson(e as Map<String, dynamic>))
           .toList(),
     );
+  }
+
+  /// One page of an album's files for copying them onto the phone: each with
+  /// the address and size of its original, and the album's sub-albums.
+  Future<SyncAlbumPage> syncAlbumPage({
+    required String albumId,
+    required int limit,
+    required int offset,
+  }) async {
+    final data = await _query(syncAlbumQuery, {
+      'albumID': albumId,
+      'limit': limit,
+      'offset': offset,
+    });
+    final album = data['album'] as Map<String, dynamic>?;
+    if (album == null) {
+      throw const ApiException(
+        'Album not found',
+        problem: ApiProblem.albumNotFound,
+      );
+    }
+    return SyncAlbumPage.fromJson(album);
   }
 
   /// The people, named before unnamed, then most photos first — or fewest
@@ -822,6 +873,40 @@ class PhotoviewClient {
     return result == null
         ? const ReclassifyResult()
         : ReclassifyResult.fromJson(result);
+  }
+
+  /// The ids of every unnamed group, in the server's order: most photos
+  /// first.
+  Future<List<String>> unlabeledFaceGroupIds() async {
+    final data = await _query(faceGroupIdsQuery);
+    return [
+      for (final group in data['myFaceGroups'] as List<dynamic>? ?? const [])
+        if (group is Map<String, dynamic> &&
+            ((group['label'] as String?)?.trim() ?? '').isEmpty)
+          group['id'].toString(),
+    ];
+  }
+
+  /// The unconfirmed faces of [candidateGroupIds] that look most like
+  /// [personId] — a dry run of the re-identification over those groups,
+  /// narrowed to the faces it would hand to that person. Nothing changes.
+  ///
+  /// With the re-identification's long timeout: the server checks each group
+  /// it is handed on its own, which takes it a while for a few hundred.
+  Future<List<MergeFace>> facesMatching(
+    String personId,
+    List<String> candidateGroupIds,
+  ) async {
+    if (candidateGroupIds.isEmpty) return const [];
+    final data = await _mutate(
+      faceMatchesMutation,
+      {'faceGroupIDs': candidateGroupIds},
+      reclassifyTimeout,
+    );
+    return faceMatchesFrom(
+      data['reclassifyFaceGroups'] as Map<String, dynamic>?,
+      personId,
+    );
   }
 
   /// Proposals to join unnamed groups whose faces look alike, largest first —
@@ -991,11 +1076,23 @@ class PhotoviewClient {
   /// Null leaves them out and the server applies its own default of ten each;
   /// zero means unlimited. Neither is decided here — the caller knows whether
   /// the user set a limit.
+  ///
+  /// Albums are found by every word on its own: "Haus Kueche" finds
+  /// "NebenKuechenkoch im Kellerhausflur", as the album tree's filter does.
+  /// The server knows only one substring, so for more than one word it is
+  /// asked for the albums with the longest of them, and those without all
+  /// the others are dropped here — matched, like the server matches, against
+  /// the title and the path. Photos are still found by the words as typed.
   Future<SearchResults> search(
     String query, {
     int? limitMedia,
     int? limitAlbums,
   }) async {
+    final words = filterWords(query);
+    if (words.length > 1) {
+      return _searchWords(query, words, limitMedia, limitAlbums);
+    }
+
     final data = await _query(mediaSearchQuery, {
       'query': query,
       'limitMedia': limitMedia,
@@ -1005,6 +1102,32 @@ class PhotoviewClient {
     final search = data['search'] as Map<String, dynamic>?;
     if (search == null) return SearchResults(query: query);
     return SearchResults.fromJson(search);
+  }
+
+  /// The most album candidates a search for several words asks for: the
+  /// ceiling a server with a bounded search applies anyway. The words left
+  /// over are checked here, so the server must send every album with the
+  /// longest one, not just the first few.
+  static const _wordSearchCandidates = 1000;
+
+  Future<SearchResults> _searchWords(
+    String query,
+    List<String> words,
+    int? limitMedia,
+    int? limitAlbums,
+  ) async {
+    final data = await _query(wordSearchQuery, {
+      'query': query,
+      'word': mostSelectiveWord(words),
+      'limitMedia': limitMedia,
+      'limitAlbums': _wordSearchCandidates,
+    });
+    return wordSearchResults(
+      query: query,
+      words: words,
+      data: data,
+      limitAlbums: limitAlbums,
+    );
   }
 
   /// Children of each album in [albumIds], keyed by album id.
@@ -1050,6 +1173,16 @@ class PhotoviewClient {
         .whereType<Map<String, dynamic>>()
         .map(ScannerJob.fromJson)
         .toList();
+  }
+
+  /// The queue in the newer shape — see [scannerQueueCountsQuery]. Only a
+  /// server with `Capability.scannerQueueCounts` understands it.
+  Future<ScannerQueue> scannerQueueWithCounts() async {
+    final data = await _query(scannerQueueCountsQuery);
+    final status = data['scannerQueueStatus'];
+    return status is Map<String, dynamic>
+        ? ScannerQueue.fromJson(status)
+        : ScannerQueue.empty;
   }
 
   /// Queues [albumId] and its sub-albums, returning the server's message.

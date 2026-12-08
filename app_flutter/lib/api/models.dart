@@ -1,3 +1,5 @@
+import '../util/word_filter.dart';
+
 enum MediaType { photo, video }
 
 /// The server's `MediaType` enum spells its values `Photo` and `Video`, not
@@ -409,6 +411,31 @@ class MergeFace {
       FaceGroup(id: groupId, rectangle: rectangle, thumbnail: thumbnail);
 }
 
+/// The faces of a dry-run re-identification (see `faceMatchesMutation`) that
+/// would go to [personId], each as a [MergeFace] in the group it is in now.
+///
+/// One face per photo: the server keeps a face away from a person already on
+/// its photo, but it is asked in portions, and two faces of one photo in
+/// different portions could both be offered.
+List<MergeFace> faceMatchesFrom(Map<String, dynamic>? json, String personId) {
+  final faces = <MergeFace>[];
+  final photos = <String>{};
+  for (final change in json?['changes'] as List<dynamic>? ?? const []) {
+    if (change is! Map<String, dynamic>) continue;
+    final to = change['to'] as Map<String, dynamic>?;
+    if (to?['id']?.toString() != personId) continue;
+    final from = change['from'] as Map<String, dynamic>? ?? const {};
+    final raw = change['imageFace'] as Map<String, dynamic>? ?? const {};
+    final face = MergeFace.fromJson({
+      ...raw,
+      'faceGroup': {'id': from['id']},
+    });
+    if (face.mediaId.isNotEmpty && !photos.add(face.mediaId)) continue;
+    faces.add(face);
+  }
+  return faces;
+}
+
 /// The server's proposal to join unnamed groups whose faces look alike:
 /// [sourceGroupIds] go into [destinationId].
 ///
@@ -745,6 +772,58 @@ class ScannerJob {
   }
 }
 
+/// The scanner's queue: the jobs listed, and how many run and wait.
+///
+/// A server with `Capability.scannerQueueCounts` lists only the running jobs
+/// and the first queued ones and counts the rest; an older one lists every
+/// job, and the counts are taken from the list.
+class ScannerQueue {
+  final List<ScannerJob> jobs;
+  final int running;
+
+  /// Every waiting job, those beyond the list included.
+  final int queued;
+
+  const ScannerQueue({
+    required this.jobs,
+    required this.running,
+    required this.queued,
+  });
+
+  static const empty = ScannerQueue(jobs: [], running: 0, queued: 0);
+
+  /// From an older server's list of every job. A status the app does not know
+  /// counts as waiting, as the queue's own icon draws it.
+  factory ScannerQueue.listed(List<ScannerJob> jobs) {
+    final running = jobs
+        .where((j) => j.status == ScannerJobStatus.running)
+        .length;
+    return ScannerQueue(
+      jobs: jobs,
+      running: running,
+      queued: jobs.length - running,
+    );
+  }
+
+  factory ScannerQueue.fromJson(Map<String, dynamic> json) {
+    final jobs = (json['jobs'] as List<dynamic>? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .map(ScannerJob.fromJson)
+        .toList();
+    final listed = ScannerQueue.listed(jobs);
+
+    // Never fewer than listed: a count that lags the list by a poll must not
+    // claim the scanner is idle while it shows jobs.
+    final running = json['runningCount'] as int? ?? 0;
+    final queued = json['queuedCount'] as int? ?? 0;
+    return ScannerQueue(
+      jobs: jobs,
+      running: running < listed.running ? listed.running : running,
+      queued: queued < listed.queued ? listed.queued : queued,
+    );
+  }
+}
+
 /// The server-side user preferences the app reads.
 ///
 /// [language] is carried even though the app never shows it: the mutation that
@@ -802,6 +881,42 @@ class SearchResults {
   );
 }
 
+/// The answer to a search for several words (see `wordSearchQuery`): the
+/// photos of the `phrase` half, and the albums of the `word` half that hold
+/// every one of [words] in their title or path, in the server's order.
+///
+/// [limitAlbums] is what the caller would have sent the server: null for its
+/// default of ten, zero or less for no limit. It is applied here, after the
+/// filtering, because the server was asked for all the candidates.
+SearchResults wordSearchResults({
+  required String query,
+  required List<String> words,
+  required Map<String, dynamic> data,
+  required int? limitAlbums,
+}) {
+  final phrase = data['phrase'] as Map<String, dynamic>?;
+  final word = data['word'] as Map<String, dynamic>?;
+  final limit = limitAlbums ?? 10;
+
+  final albums = <AlbumItem>[];
+  for (final raw in word?['albums'] as List<dynamic>? ?? const []) {
+    if (limit > 0 && albums.length >= limit) break;
+    final json = raw as Map<String, dynamic>;
+    final album = AlbumItem.fromJson(json);
+    if (matchesAllWords(words, [album.title, json['filePath'] as String?])) {
+      albums.add(album);
+    }
+  }
+
+  return SearchResults(
+    query: query,
+    albums: albums,
+    media: (phrase?['media'] as List<dynamic>? ?? const [])
+        .map((e) => MediaItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
+}
+
 /// One geotagged photo pin, decoded from the server's GeoJSON FeatureCollection.
 class PlacesMarker {
   final String mediaId;
@@ -839,4 +954,63 @@ class PlacesMarker {
       latitude: (coords[1] as num).toDouble(),
     );
   }
+}
+
+/// One file of an album, as copying it onto the phone needs it.
+class SyncMedia {
+  final String title;
+  final MediaType type;
+
+  /// The original's address and size; null when the server offers none.
+  final String? url;
+  final int size;
+
+  const SyncMedia({
+    required this.title,
+    required this.type,
+    required this.url,
+    required this.size,
+  });
+
+  factory SyncMedia.fromJson(Map<String, dynamic> json) {
+    final downloads = (json['downloads'] as List<dynamic>? ?? const [])
+        .map((e) => MediaDownload.fromJson(e as Map<String, dynamic>));
+    final original = downloads
+        .where((d) => d.title.toLowerCase() == 'original' && d.url.isNotEmpty)
+        .firstOrNull;
+    return SyncMedia(
+      title: json['title'] as String? ?? '',
+      type: _mediaTypeFrom(json['type'] as String?),
+      url: original?.url,
+      size: original?.fileSize ?? 0,
+    );
+  }
+}
+
+/// One page of [SyncMedia] of an album, and its sub-albums.
+class SyncAlbumPage {
+  final String title;
+  final List<SyncMedia> media;
+  final List<({String id, String title})> subAlbums;
+
+  const SyncAlbumPage({
+    required this.title,
+    required this.media,
+    required this.subAlbums,
+  });
+
+  factory SyncAlbumPage.fromJson(Map<String, dynamic> json) => SyncAlbumPage(
+    title: json['title'] as String? ?? '',
+    media: [
+      for (final item in json['media'] as List<dynamic>? ?? const [])
+        SyncMedia.fromJson(item as Map<String, dynamic>),
+    ],
+    subAlbums: [
+      for (final album in json['subAlbums'] as List<dynamic>? ?? const [])
+        (
+          id: (album as Map<String, dynamic>)['id'].toString(),
+          title: album['title'] as String? ?? '',
+        ),
+    ],
+  );
 }

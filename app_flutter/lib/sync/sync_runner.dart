@@ -1,0 +1,347 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:http/http.dart' as http;
+
+import '../api/client.dart';
+import '../api/media_files.dart';
+import '../api/session.dart';
+import 'sync_folders.dart';
+import 'sync_pair.dart';
+
+/// How many files of an album are asked for at once.
+const syncPageSize = 500;
+
+/// Every file the server has for [pair], with the path it gets in the
+/// picked folder: the album's own files at the top, each sub-album's in a
+/// folder named after it, when [SyncPair.subAlbums] is on.
+///
+/// [onProgress] hears the albums looked at and the files found so far.
+/// Files the server offers no original for are left out, as there is
+/// nothing to copy.
+Future<List<RemoteFile>> collectRemoteFiles(
+  PhotoviewClient client,
+  SyncPair pair, {
+  void Function(int albums, int files)? onProgress,
+  bool Function()? isCancelled,
+}) async {
+  final files = <RemoteFile>[];
+  final queue = <({String id, String path})>[(id: pair.albumId, path: '')];
+  var albums = 0;
+
+  while (queue.isNotEmpty) {
+    if (isCancelled?.call() ?? false) throw const DownloadCancelledException();
+    final album = queue.removeAt(0);
+    var offset = 0;
+    while (true) {
+      final page = await client.syncAlbumPage(
+        albumId: album.id,
+        limit: syncPageSize,
+        offset: offset,
+      );
+      for (final media in page.media) {
+        final url = media.url;
+        final name = safeFileName(media.title);
+        if (url == null || name.isEmpty || !pair.takes(name, media.type)) {
+          continue;
+        }
+        files.add(
+          RemoteFile(
+            path: album.path.isEmpty ? name : '${album.path}/$name',
+            url: url,
+            size: media.size,
+          ),
+        );
+      }
+      if (offset == 0 && pair.subAlbums) {
+        for (final sub in page.subAlbums) {
+          final name = safeFileName(sub.title);
+          final folder = name.isEmpty ? sub.id : name;
+          queue.add((
+            id: sub.id,
+            path: album.path.isEmpty ? folder : '${album.path}/$folder',
+          ));
+        }
+      }
+      onProgress?.call(albums, files.length);
+      if (page.media.length < syncPageSize) break;
+      offset += page.media.length;
+    }
+    albums++;
+    onProgress?.call(albums, files.length);
+  }
+
+  return files;
+}
+
+/// How a run went.
+class SyncOutcome {
+  final int copied;
+  final int deleted;
+
+  /// What could not be copied or deleted, each with why.
+  final List<({String path, Object error})> failures;
+
+  /// What ended the run before it was through — cancelling, a rejected
+  /// sign-in, a folder out of reach — or null when it ran to the end.
+  final Object? stoppedBy;
+
+  const SyncOutcome({
+    required this.copied,
+    required this.deleted,
+    required this.failures,
+    this.stoppedBy,
+  });
+}
+
+/// Where a run stands, for the progress on screen.
+class SyncProgress {
+  final int filesDone;
+  final int filesTotal;
+  final int bytesDone;
+  final int bytesTotal;
+  final String? current;
+
+  /// How far the file under way has come, from 0 to 1.
+  final double currentFraction;
+
+  const SyncProgress({
+    required this.filesDone,
+    required this.filesTotal,
+    required this.bytesDone,
+    required this.bytesTotal,
+    this.current,
+    this.currentFraction = 0,
+  });
+
+  /// The share of the files done, counting the one under way by its bytes,
+  /// or null before there is anything to count.
+  ///
+  /// By files rather than bytes, so the bar keeps step with the count
+  /// beside it: the sizes the server gives need not match what it sends,
+  /// and deleting moves no bytes at all.
+  double? get fraction => filesTotal == 0
+      ? null
+      : ((filesDone + currentFraction) / filesTotal).clamp(0.0, 1.0);
+}
+
+/// Carries out [plan]: copies first, then deletes, so a run cut off midway
+/// never leaves the phone with less than before.
+///
+/// One file that fails is recorded and the run goes on with the next. A
+/// rejected sign-in, a folder that can no longer be reached and cancelling
+/// end the run, as every file after would fail the same way; the outcome
+/// then says what ended it and how far it got.
+///
+/// A download the network breaks off is tried again after each of
+/// [retryDelays]. A server still out of reach after the last ends the run
+/// too, rather than failing every file left in a row.
+Future<SyncOutcome> runSync({
+  required SyncPlan plan,
+  required SyncPair pair,
+  required LocalTree local,
+  required Session session,
+  required MediaFileFetcher fetcher,
+  required SyncFolders folders,
+  required DownloadCancellation cancellation,
+  void Function(SyncProgress progress)? onProgress,
+  List<Duration> retryDelays = syncRetryDelays,
+}) async {
+  var client = fetcher.openClient();
+  try {
+    return await _runSync(
+      plan: plan,
+      pair: pair,
+      local: local,
+      session: session,
+      fetcher: fetcher,
+      folders: folders,
+      cancellation: cancellation,
+      onProgress: onProgress,
+      retryDelays: retryDelays,
+      client: () => client,
+      reconnect: () {
+        client.close();
+        client = fetcher.openClient();
+      },
+    );
+  } finally {
+    client.close();
+  }
+}
+
+/// How long to wait before each new try of a download the network broke
+/// off: long enough for a name server or Wi-Fi to come back.
+const syncRetryDelays = [
+  Duration(seconds: 2),
+  Duration(seconds: 5),
+  Duration(seconds: 15),
+];
+
+/// Whether [error] is the network breaking off rather than the server
+/// answering, so trying again may work.
+bool _isTransient(Object error) =>
+    error is SocketException ||
+    error is http.ClientException ||
+    error is HttpException ||
+    error is TimeoutException;
+
+Future<SyncOutcome> _runSync({
+  required SyncPlan plan,
+  required SyncPair pair,
+  required LocalTree local,
+  required Session session,
+  required MediaFileFetcher fetcher,
+  required SyncFolders folders,
+  required DownloadCancellation cancellation,
+  required void Function(SyncProgress progress)? onProgress,
+  required List<Duration> retryDelays,
+  required http.Client Function() client,
+  required void Function() reconnect,
+}) async {
+  final uri = pair.folderUri;
+  final directories = <String, String>{
+    '': local.rootId,
+    for (final entry in local.entries)
+      if (entry.isDirectory) entry.path.toLowerCase(): entry.id,
+  };
+
+  Future<String> directoryId(String path) async {
+    final known = directories[path.toLowerCase()];
+    if (known != null) return known;
+    final slash = path.lastIndexOf('/');
+    final parent = await directoryId(slash < 0 ? '' : path.substring(0, slash));
+    final created = await folders.createDirectory(
+      uri,
+      parent,
+      path.substring(slash + 1),
+    );
+    return directories[path.toLowerCase()] = created;
+  }
+
+  final failures = <({String path, Object error})>[];
+  final total = plan.copies.length + plan.deletions.length;
+  final bytesTotal = plan.bytesToCopy;
+  var done = 0;
+  var bytesDone = 0;
+  var copied = 0;
+  var deleted = 0;
+
+  /// [inFlight] bytes of the [size] the file under way should have; capped
+  /// at that size, so the bytes shown never run past the total.
+  void report([String? current, int inFlight = 0, int size = 0]) {
+    final partial = inFlight.clamp(0, size);
+    onProgress?.call(
+      SyncProgress(
+        filesDone: done,
+        filesTotal: total,
+        bytesDone: bytesDone + partial,
+        bytesTotal: bytesTotal,
+        current: current,
+        currentFraction: size > 0 ? partial / size : 0,
+      ),
+    );
+  }
+
+  bool ends(Object error) =>
+      error is UnauthorizedException ||
+      error is FolderAccessLost ||
+      error is DownloadCancelledException ||
+      // Still out of reach after every new try: so is every file left.
+      error is SocketException ||
+      cancellation.isCancelled;
+
+  /// Downloads [file], trying again while the network breaks it off.
+  Future<File> download(RemoteFile file) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await fetcher.fetch(
+          session,
+          file.url,
+          fileName: file.name,
+          cancellation: cancellation,
+          onProgress: (received) => report(file.path, received, file.size),
+          via: client(),
+        );
+      } catch (error) {
+        if (cancellation.isCancelled ||
+            !_isTransient(error) ||
+            attempt >= retryDelays.length) {
+          rethrow;
+        }
+      }
+      report(file.path);
+      await Future.any([
+        Future<void>.delayed(retryDelays[attempt]),
+        cancellation.whenCancelled,
+      ]);
+      if (cancellation.isCancelled) throw const DownloadCancelledException();
+      // A fresh connection, which looks the server's name up again.
+      reconnect();
+    }
+  }
+
+  SyncOutcome stop(Object error) => SyncOutcome(
+    copied: copied,
+    deleted: deleted,
+    failures: failures,
+    stoppedBy: cancellation.isCancelled
+        ? const DownloadCancelledException()
+        : error,
+  );
+
+  for (final leftover in plan.leftovers) {
+    try {
+      await folders.delete(uri, leftover.id);
+    } catch (error) {
+      if (ends(error)) return stop(error);
+    }
+  }
+
+  for (final copy in plan.copies) {
+    if (cancellation.isCancelled) {
+      return stop(const DownloadCancelledException());
+    }
+    final file = copy.file;
+    report(file.path);
+    try {
+      final downloaded = await download(file);
+      try {
+        await folders.writeFile(
+          uri,
+          parentId: await directoryId(file.directory),
+          name: file.name,
+          sourcePath: downloaded.path,
+          replaceId: copy.replaces?.id,
+        );
+      } finally {
+        await discardDownload(downloaded);
+      }
+      copied++;
+    } catch (error) {
+      if (ends(error)) return stop(error);
+      failures.add((path: file.path, error: error));
+    }
+    done++;
+    bytesDone += file.size;
+    report();
+  }
+
+  for (final deletion in plan.deletions) {
+    if (cancellation.isCancelled) {
+      return stop(const DownloadCancelledException());
+    }
+    report(deletion.path);
+    try {
+      await folders.delete(uri, deletion.id);
+      deleted++;
+    } catch (error) {
+      if (ends(error)) return stop(error);
+      failures.add((path: deletion.path, error: error));
+    }
+    done++;
+    report();
+  }
+
+  return SyncOutcome(copied: copied, deleted: deleted, failures: failures);
+}

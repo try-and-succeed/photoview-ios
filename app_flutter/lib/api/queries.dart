@@ -76,6 +76,27 @@ query myAlbums {
 $_albumItemFragment
 ''';
 
+/// The ancestors of an album that the user owns.
+///
+/// With a single root path the server leaves the root album itself out of
+/// [myAlbumsQuery] and lists its sub-albums instead, so this is the only way
+/// to reach it. Not `parentAlbum`: the server has no resolver of its own for
+/// it and answers it only where it happened to load the parent along, which
+/// `album(id:)` does not — it comes back null even where there is a parent.
+/// `path` is worked out on every request, and leaves out what the user does
+/// not own.
+const albumParentQuery = r'''
+query albumParent($albumID: ID!) {
+  album(id: $albumID) {
+    id
+    path {
+      id
+      title
+    }
+  }
+}
+''';
+
 const singleAlbumQuery =
     '''
 query albumViewSingleAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!) {
@@ -92,6 +113,33 @@ query albumViewSingleAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!) {
 }
 $_mediaItemFragment
 $_albumItemFragment
+''';
+
+/// An album's files for copying them onto the phone: no thumbnails, but the
+/// address and size of every original, and the sub-albums by name.
+const syncAlbumQuery = r'''
+query syncAlbum($albumID: ID!, $limit: Int!, $offset: Int!) {
+  album(id: $albumID) {
+    id
+    title
+    media(paginate: {limit: $limit, offset: $offset}) {
+      id
+      type
+      title
+      downloads {
+        title
+        mediaUrl {
+          url
+          fileSize
+        }
+      }
+    }
+    subAlbums {
+      id
+      title
+    }
+  }
+}
 ''';
 
 // Paginated: resolving a thumbnail for every face group at once takes the
@@ -278,6 +326,55 @@ mutation reclassifyFaceGroups($faceGroupIDs: [ID!]!, $dryRun: Boolean!) {
       to {
         id
         label
+      }
+    }
+  }
+}
+''';
+
+/// Every group's id and name, nothing else: what finding the unnamed ones
+/// takes. Without pages and without a thumbnail or count, which is what
+/// makes the list of people slow — a couple of thousand groups come back in
+/// a fifth of a second.
+const faceGroupIdsQuery = r'''
+query faceGroupIds {
+  myFaceGroups {
+    id
+    label
+  }
+}
+''';
+
+/// [reclassifyFaceGroupsMutation] as a dry run only, asking for each face's
+/// rectangle and photo, to show the faces that would move as faces. Nothing
+/// changes on the server. No counts and no `imageFaceCount`, for the reason
+/// given there.
+const faceMatchesMutation = r'''
+mutation faceMatches($faceGroupIDs: [ID!]!) {
+  reclassifyFaceGroups(faceGroupIDs: $faceGroupIDs, dryRun: true) {
+    changes {
+      imageFace {
+        id
+        rectangle {
+          minX
+          maxX
+          minY
+          maxY
+        }
+        media {
+          id
+          thumbnail {
+            url
+            width
+            height
+          }
+        }
+      }
+      from {
+        id
+      }
+      to {
+        id
       }
     }
   }
@@ -580,6 +677,33 @@ $_albumItemFragment
 $_mediaItemFragment
 ''';
 
+/// A search for several words, in one round trip.
+///
+/// The server looks for its query as one substring, so "Haus Kueche" would
+/// only find albums with exactly that in them. `phrase` keeps that search
+/// for the photos, as before; `word` asks for the albums with just the most
+/// selective word, together with their path on the server, for the client to
+/// keep those that hold every word (see `PhotoviewClient.search`). Each alias
+/// asks for a single item of the half it does not use.
+const wordSearchQuery =
+    '''
+query wordSearch(\$query: String!, \$word: String!, \$limitMedia: Int, \$limitAlbums: Int!) {
+  phrase: search(query: \$query, limitMedia: \$limitMedia, limitAlbums: 1) {
+    media {
+      ...MediaItem
+    }
+  }
+  word: search(query: \$word, limitMedia: 1, limitAlbums: \$limitAlbums) {
+    albums {
+      ...AlbumItem
+      filePath
+    }
+  }
+}
+$_albumItemFragment
+$_mediaItemFragment
+''';
+
 /// Children of many albums in one round trip.
 ///
 /// `Album` has no `children` field of its own — verified against a live
@@ -611,6 +735,28 @@ query scannerQueueStatus {
       title
     }
     status
+  }
+}
+''';
+
+/// The same, on a server with `Capability.scannerQueueCounts`: the running
+/// jobs and the first `queuedLimit` queued ones, and counts of all of them.
+///
+/// The largest list the server gives. A whole-library scan queues thousands
+/// of albums, which this shape no longer sends all of — the server's own page
+/// was swamping its database fetching them every few seconds.
+const scannerQueueCountsQuery = r'''
+query scannerQueueCounts {
+  scannerQueueStatus(queuedLimit: 100) {
+    jobs {
+      album {
+        id
+        title
+      }
+      status
+    }
+    runningCount
+    queuedCount
   }
 }
 ''';

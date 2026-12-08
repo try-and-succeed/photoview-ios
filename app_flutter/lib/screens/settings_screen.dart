@@ -14,7 +14,9 @@ import '../state/auth.dart';
 import '../state/capabilities.dart';
 import '../state/people_order.dart';
 import '../state/slideshow.dart';
+import '../sync/sync_folders.dart';
 import 'scanner_screen.dart';
+import 'sync_pairs_screen.dart';
 import '../util/image_cache.dart';
 import '../widgets/insecure_notice.dart';
 import '../widgets/search_limit_field.dart';
@@ -64,6 +66,15 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => showScanner(Navigator.of(context)),
             ),
           ],
+          if (session != null && ref.watch(syncFoldersProvider).isSupported)
+            ListTile(
+              leading: const Icon(Icons.phone_android),
+              title: Text(l10n.syncTitle),
+              subtitle: Text(l10n.syncSettingsSubtitle),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const SyncPairsScreen()),
+              ),
+            ),
           if (session != null) ...[
             const Divider(),
             _SectionHeader(l10n.settingsSectionSearch),

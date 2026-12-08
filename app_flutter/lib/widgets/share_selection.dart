@@ -23,6 +23,11 @@ class _Fetched {
   /// share that quietly sends nine of ten photos is worse than one that says
   /// so.
   int failed = 0;
+
+  /// Why the first file that failed could not be fetched, to say along
+  /// with the count — "could not be fetched" alone leaves the user guessing
+  /// whether the app, the network or the server is at fault.
+  Object? firstError;
 }
 
 /// Downloads the chosen media and hands the files to the system share sheet.
@@ -88,14 +93,21 @@ Future<void> shareSelectedMedia(
     return;
   }
 
+  final firstError = fetched.firstError;
+  final reason = firstError == null
+      ? ''
+      : ' ${describeError(firstError, l10n)}';
+
   if (fetched.files.isEmpty) {
-    messenger.showSnackBar(SnackBar(content: Text(l10n.shareNothingFetched)));
+    messenger.showSnackBar(
+      SnackBar(content: Text('${l10n.shareNothingFetched}$reason')),
+    );
     return;
   }
 
   if (fetched.failed > 0) {
     messenger.showSnackBar(
-      SnackBar(content: Text(l10n.shareSomeFailed(fetched.failed))),
+      SnackBar(content: Text('${l10n.shareSomeFailed(fetched.failed)}$reason')),
     );
   }
 
@@ -149,10 +161,11 @@ Future<_Fetched> _fetchAll(
       // session has to be reported once.
       await ref.read(authProvider.notifier).sessionExpired(session);
       break;
-    } catch (_) {
+    } catch (error) {
       // One photo that could not be fetched is counted, not fatal: the rest
       // of the selection is still worth sending.
       result.failed++;
+      result.firstError ??= error;
     } finally {
       onDone(result.files.length + result.failed);
     }

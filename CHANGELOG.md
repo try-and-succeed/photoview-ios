@@ -7,6 +7,141 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.7.0 (32) — 2026-12-06
+
+### Added
+
+- **Scanning in a folder made at the top of the library.** With a single
+  root path the server lists that album's sub-albums instead of the album
+  itself, so it could never be opened in the app, and a new folder at the
+  top of the root path could only be taken in from the web interface. The
+  album list now has a scan button for that root album, with the same
+  choice as in an album: only what is new — the new folders, without going
+  through the albums already there — or everything. It shows only where the
+  server has the scanner and there is such a hidden root album; with
+  several root paths each of them is listed and scans on its own.
+- Beside it, a **folder button that takes in only the new folders at the
+  top in one tap**, without the choice: its other answer rescans the whole
+  library, which one slip of the finger should not start. Shown where the
+  server has that quick scan.
+- **A scrollbar in the scanner's queue**, the same as in the library: it
+  stays on screen and can be dragged, so a queue of thousands of albums
+  during a scan of the whole library can be gone through in one move.
+- **How many scanner jobs are left**, in a line under the scanner's title
+  that stays while the queue is scrolled: all of them, and how many are
+  being scanned and how many wait.
+- **"The server is finding the folders to scan…"** from the moment a scan
+  is started until the server has queued it. The server walks all the
+  album's folders before it answers and queues nothing until then — for the
+  whole library, minutes in which the scanner claimed to be idle and the tap
+  seemed to have done nothing. The message stays at the bottom of the
+  screen until the answer comes, and the scanner view shows it too. The
+  server reports no such phase, so only scans started in the app itself are
+  shown this way, not those from the web interface or the server's
+  schedule.
+- **A copy pair can be removed where it is used**: with the bin beside
+  each pair in the choice an album's copy button offers, and with the bin
+  in the pair's form. Until now only the menu of the list under Settings
+  had it. As there, only the pair is forgotten; the files already copied
+  stay on the phone.
+- **A scrollbar on the copy screen**, kept on screen and draggable, for
+  the list of files to delete or of those that failed, which can run to
+  thousands.
+
+### Fixed
+
+- The root album's scan buttons now appear on a real server. They were
+  found through the album's `parentAlbum`, which the server answers only
+  where it loaded the parent along anyway — never for a single album — so
+  the buttons stayed hidden. The root is now taken from the album's path,
+  which the server works out on every request.
+- **Every scan button disappeared on a server with the newer scanner queue.**
+  Newer servers answer the queue as an object — the running jobs, the first
+  waiting ones, and counts of all of them — instead of a list of every job.
+  The app asked for a job's status to find out whether the server has a
+  scanner at all, which the new shape refuses, so it took the server for one
+  without. It now asks only what both shapes answer, reads the queue in the
+  shape the server has, and falls back to the other shape when a server
+  changed since its features were stored. With the new shape, the count of
+  jobs left comes from the server, and a line under the list says how many
+  more wait that it does not list.
+- **Copying an album to the phone no longer fails most files after a short
+  network hiccup.** Each file was downloaded over a connection of its own,
+  so the server's name was looked up for every one of them; when the
+  network's name server failed to answer once, the phone remembered that
+  answer, and every file after it failed with "Failed host lookup". The
+  copy now keeps one connection for all files, tries a file the network
+  broke off again three times with growing pauses, and stops with "could
+  not reach the server" when it is still out of reach, instead of listing
+  hundreds of failed files.
+- **The progress bar of a copy to the phone keeps step with the file
+  count** beside it. It followed the bytes, from the sizes the server lists,
+  so it filled up early when the server sent more than it listed, and stood
+  full while deletions were still under way. It now counts the files, the
+  one under way by how much of it has arrived, and the bytes shown never
+  run past the total.
+
+## 1.6.0 (22) — 2026-12-03
+
+### Added
+
+- **Copying albums onto the phone, to have them offline** (Android). The new
+  phone button in an album pairs it with a folder on the phone, picked in
+  the system's folder dialog — on the SD card too, and under Pictures or
+  DCIM the photos show in the gallery as well. Per pair: photos, videos or
+  both; a name filter by the album filter's rule (each word a piece of the
+  file name, all of them); sub-albums or not, each in a folder of its own;
+  and whether files the server no longer has are deleted. Copying only ever
+  goes from the server to the phone, and takes the originals.
+- Before anything changes, the app reads the server and the folder and says
+  what it would copy and how much, and lists every file it would delete:
+  those in the folder that the filter takes and the server does not have,
+  whoever put them there. Files that are neither photos nor videos by their
+  extension are never deleted. Files already there with the server's size
+  are skipped, so a run that was stopped carries on where it stopped; a file
+  whose size changed on the server is copied again.
+- The pairs are remembered on the device for each account, under
+  Settings › Copy to phone, to run again with one tap, to edit or to remove;
+  removing a pair leaves the copied files where they are. A run keeps the
+  screen on while the app is open; it does not go on in the background.
+
+### Changed
+
+- **Sharing ticked photos says why a photo could not be fetched.** The
+  message that some or all of them could not be fetched now names the
+  reason for the first one, such as "The server returned HTTP 500: internal
+  server error." — what a server answers for a photo whose file is no longer
+  where it was scanned. Before, it only said that nothing could be fetched.
+
+## 1.5.0 (20) — 2026-12-03
+
+### Added
+
+- **Unnamed faces that look like a person, from the person's page.** The
+  new menu (⋮) on a person's page has "Find matching unnamed faces": every
+  unnamed person is compared with the confirmed faces of everybody, and the
+  faces where this person wins the vote are shown — a face that looks more
+  like somebody else is not offered. All start out ticked; tap a face to
+  leave it out, hold it to see its photo, and assign the rest to the person
+  in one go, which also confirms them. Nothing changes before that. The
+  server checks the unnamed people in portions of 300, and the faces found
+  appear while the rest are still compared; with about 1,800 unnamed people
+  the whole run takes a minute and a half. A person without a confirmed
+  face has nothing to compare with, and the screen says so. "Re-identify"
+  moved into the same menu.
+
+### Changed
+
+- **Filtering albums looks for every word on its own.** In the album tree's
+  filter and in the album results of the search, each word typed counts as a
+  piece of the name, and all of them have to be there, in any order and case:
+  "Haus Kueche" finds "NebenKuechenkoch im Kellerhausflur". Before, the words
+  were looked for together, exactly as typed. The search matches the words
+  against an album's name and its folder path, as it did for one word; photos
+  in the search are still found by the words as typed. A search for several
+  words asks the server for the albums with the longest word and narrows them
+  down in the app, so a very common word can take a few seconds.
+
 ## 1.4.0 (18) — 2026-11-29
 
 ### Fixed

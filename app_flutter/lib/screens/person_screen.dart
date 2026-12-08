@@ -14,7 +14,11 @@ import '../widgets/scrollable_view.dart';
 import '../widgets/async_states.dart';
 import '../widgets/face_move.dart';
 import '../widgets/media_grid.dart';
+import 'person_matches_screen.dart';
 import 'review_screen.dart';
+
+/// The entries of the menu on a person's page.
+enum _PersonAction { findMatches, reclassify }
 
 /// Which of a person's photos are shown.
 enum PersonPhotoFilter {
@@ -347,6 +351,24 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
     }
   }
 
+  /// Opens the unnamed faces that look like this person, to assign them.
+  ///
+  /// Whether the person has a confirmed face is read from the photos loaded
+  /// here: without one there is nothing to compare with. Photos not loaded
+  /// yet count as having one, and the screen finds out for itself.
+  void _findMatches(List<PersonPhoto> photos) {
+    final l10n = AppLocalizations.of(context);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PersonMatchesScreen(
+          person: widget.faceGroup,
+          name: _label ?? l10n.personUnlabeled,
+          hasConfirmed: photos.isEmpty || photos.any((p) => p.verified),
+        ),
+      ),
+    );
+  }
+
   /// Which photos are shown. Only offered on a server that knows which faces
   /// are confirmed; elsewhere it stays at all.
   PersonPhotoFilter _filter = PersonPhotoFilter.all;
@@ -521,11 +543,34 @@ class _PersonScreenState extends ConsumerState<PersonScreen> {
                       tooltip: l10n.personMerge,
                       onPressed: _merge,
                     ),
+                    // Both compare faces with the confirmed ones, which only
+                    // a server that knows about confirming can. In a menu:
+                    // a fifth button left the name next to no room on a
+                    // phone held upright.
                     if (withStatus)
-                      IconButton(
-                        icon: const Icon(Icons.auto_fix_high),
-                        tooltip: l10n.personReclassify,
-                        onPressed: _reclassify,
+                      PopupMenuButton<_PersonAction>(
+                        onSelected: (action) => switch (action) {
+                          _PersonAction.reclassify => _reclassify(),
+                          _PersonAction.findMatches => _findMatches(loaded),
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: _PersonAction.findMatches,
+                            child: ListTile(
+                              leading: const Icon(Icons.person_search),
+                              title: Text(l10n.personMatchesFind),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                          PopupMenuItem(
+                            value: _PersonAction.reclassify,
+                            child: ListTile(
+                              leading: const Icon(Icons.auto_fix_high),
+                              title: Text(l10n.personReclassify),
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ],
                       ),
                   ],
                 ],
