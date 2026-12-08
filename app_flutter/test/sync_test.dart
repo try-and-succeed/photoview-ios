@@ -816,6 +816,39 @@ void main() {
       );
     });
 
+    test('a change that cannot be stored does not show, nor get stored with '
+        'the next', () async {
+      final store = _FlakyStore();
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          settingsStoreProvider.overrideWithValue(
+            SettingsStore(storage: store),
+          ),
+          syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authProvider.future);
+      final notifier = container.read(syncPairsProvider.notifier);
+      List<String> shown() => [
+        for (final p in container.read(syncPairsProvider).requireValue) p.id,
+      ];
+      await notifier.save(_pair);
+
+      store.failWrites = true;
+      await expectLater(notifier.remove(_pair), throwsStateError);
+      expect(shown(), ['p1']);
+
+      // Two at once: neither may be built on the pairs before the other.
+      store.failWrites = false;
+      await Future.wait([
+        notifier.save(_pair.copyWithId('p2')),
+        notifier.save(_pair.copyWithId('p3')),
+      ]);
+      expect(shown(), ['p3', 'p2', 'p1']);
+    });
+
     test('keeps pairs per account, newest first, and forgets them', () async {
       final container = ProviderContainer(
         overrides: [

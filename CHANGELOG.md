@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (39) — 2026-12-08
+## 1.7.1 (40) — 2026-12-08
 
 ### Fixed
 
@@ -33,6 +33,8 @@ shows the running version under Settings › Info.
   secure storage failed to answer once, the app took it for no pairs, and
   the next pair saved replaced all the others. It now says that they could
   not be read.
+- A copy pair that could not be removed stays in the list, instead of
+  vanishing despite the error message.
 
 ## 1.7.0 (32) — 2026-12-06
 
