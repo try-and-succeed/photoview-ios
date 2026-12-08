@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (46) — 2026-12-08
+## 1.7.1 (47) — 2026-12-08
 
 ### Fixed
 
@@ -48,6 +48,10 @@ shows the running version under Settings › Info.
   message a second time got in the way.
 - "Find matching unnamed faces" also works for a person whose only confirmed
   face is on a photo with another, unconfirmed one of theirs.
+- **Assigning matching faces no longer overrides what was decided on the
+  photo.** A face given to somebody else in the photo opened by holding it
+  stayed ticked and was then moved to this person after all. It now leaves
+  the list.
 
 ## 1.7.0 (32) — 2026-12-06
 
