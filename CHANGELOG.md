@@ -7,13 +7,17 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (33) — 2026-12-08
+## 1.7.1 (34) — 2026-12-08
 
 ### Fixed
 
 - **Copying with deletion no longer deletes a file that is still on the
   server** but that the server offers no original of at the moment. It was
   taken for missing and listed to be deleted.
+- **Files whose names would be the same on the phone are all copied.** Names
+  that differ only in case or in characters such as `:` and `?` ended up at
+  one path, and all but the first were left out without a word. The others
+  now carry a number, as in `a_b (12).jpg`.
 
 ## 1.7.0 (32) — 2026-12-06
 

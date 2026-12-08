@@ -300,6 +300,39 @@ void main() {
       expect(client.pages, [('a', 0), ('a', syncPageSize), ('s', 0), ('t', 0)]);
     });
 
+    test('gives files that would share a path one each, the same whatever '
+        'order they come in', () async {
+      SyncMedia media(String id, String title) => SyncMedia(
+        id: id,
+        title: title,
+        type: MediaType.photo,
+        url: '/api/photo/$id',
+        size: 1,
+      );
+      final all = [
+        media('9', 'a:b.jpg'),
+        media('10', 'a?b.jpg'),
+        media('11', 'A_B.JPG'),
+        // Already has the name the second would get.
+        media('12', 'a_b (10).jpg'),
+        // Listed twice, as when the album changes between two pages.
+        media('9', 'a:b.jpg'),
+      ];
+      for (final order in [all, all.reversed.toList()]) {
+        final files = await collectRemoteFiles(
+          _AlbumClient(media: {'a': order}),
+          _pair,
+        );
+        expect({for (final f in files) f.url: f.path}, {
+          '/api/photo/9': 'a_b.jpg',
+          '/api/photo/10': 'a_b (10) (10).jpg',
+          '/api/photo/11': 'A_B (11).JPG',
+          '/api/photo/12': 'a_b (10).jpg',
+        });
+        expect(files, hasLength(4));
+      }
+    });
+
     test('without sub-albums, reads only the album itself', () async {
       final client = _AlbumClient(
         media: {

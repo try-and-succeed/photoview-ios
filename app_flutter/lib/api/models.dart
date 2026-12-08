@@ -958,6 +958,7 @@ class PlacesMarker {
 
 /// One file of an album, as copying it onto the phone needs it.
 class SyncMedia {
+  final String id;
   final String title;
   final MediaType type;
 
@@ -966,6 +967,7 @@ class SyncMedia {
   final int size;
 
   const SyncMedia({
+    this.id = '',
     required this.title,
     required this.type,
     required this.url,
@@ -979,6 +981,7 @@ class SyncMedia {
         .where((d) => d.title.toLowerCase() == 'original' && d.url.isNotEmpty)
         .firstOrNull;
     return SyncMedia(
+      id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
       type: _mediaTypeFrom(json['type'] as String?),
       url: original?.url,
