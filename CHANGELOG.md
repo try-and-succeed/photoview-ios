@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (41) — 2026-12-08
+## 1.7.1 (42) — 2026-12-08
 
 ### Fixed
 
@@ -37,6 +37,8 @@ shows the running version under Settings › Info.
   vanishing despite the error message.
 - Leaving an album, a copy pair's form or a copy while it still waits for
   something no longer opens or closes another screen afterwards.
+- Access to a folder picked for a copy pair is given back when the pair is
+  not saved with it.
 
 ## 1.7.0 (32) — 2026-12-06
 

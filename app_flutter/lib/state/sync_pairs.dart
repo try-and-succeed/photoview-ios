@@ -68,6 +68,12 @@ class SyncPairsNotifier extends AsyncNotifier<List<SyncPair>> {
     }
   });
 
+  /// Gives back the permission for [uri], a folder picked in a form that was
+  /// then left, unless a pair uses it. After any change under way, which may
+  /// be the one that saves a pair with it.
+  Future<void> releaseDraft(String uri) =>
+      _serialized((_) async => _releaseUnused(uri, await future));
+
   /// Gives back the permission for [uri] unless a pair of this account
   /// still uses it. A pair of another account using the same folder asks
   /// for it again when it runs.

@@ -253,8 +253,23 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
   late final _nameFilter = TextEditingController(text: widget.pair.nameFilter);
   bool _busy = false;
 
+  /// Folders picked in this form. The system grants lasting access on
+  /// picking, so whichever no pair ends up using are given back.
+  final _drafts = <String>{};
+  late final SyncPairsNotifier _pairs;
+
+  @override
+  void initState() {
+    super.initState();
+    _pairs = ref.read(syncPairsProvider.notifier);
+  }
+
+  /// Best effort: a permission kept too long harms nothing.
+  void _releaseDraft(String uri) => _pairs.releaseDraft(uri).ignore();
+
   @override
   void dispose() {
+    _drafts.forEach(_releaseDraft);
     _nameFilter.dispose();
     super.dispose();
   }
@@ -267,7 +282,9 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
     final l10n = AppLocalizations.of(context);
     try {
       final folder = await ref.read(syncFoldersProvider).pick();
-      if (folder == null || !mounted) return;
+      if (folder == null) return;
+      if (!mounted) return _releaseDraft(folder.uri);
+      _drafts.add(folder.uri);
       setState(() {
         _pair = _pair.copyWith(
           folderUri: folder.uri,

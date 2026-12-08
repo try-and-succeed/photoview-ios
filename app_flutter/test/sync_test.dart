@@ -93,6 +93,7 @@ class _MemoryFolders implements SyncFolders {
   final created = <String>[];
   final written = <String>[];
   final deleted = <String>[];
+  final released = <String>[];
   bool access = true;
   Set<String> failWrites = {};
   Set<String> failDeletes = {};
@@ -108,7 +109,7 @@ class _MemoryFolders implements SyncFolders {
   Future<bool> hasAccess(String uri) async => access;
 
   @override
-  Future<void> release(String uri) async {}
+  Future<void> release(String uri) async => released.add(uri);
 
   @override
   Future<LocalTree> list(String uri) async =>
@@ -781,6 +782,51 @@ void main() {
     });
   });
 
+  for (final save in [true, false]) {
+    final fate = save ? 'kept once saved' : 'given back when the form is left';
+    testWidgets('a folder picked in the form is $fate', (tester) async {
+      final folders = _MemoryFolders();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionProvider.overrideWithValue(_session),
+            settingsStoreProvider.overrideWithValue(_PairStore()),
+            syncFoldersProvider.overrideWithValue(folders),
+          ],
+          child: localizedApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const SyncPairEditScreen(pair: _pair, isNew: true),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.folder_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('New'), findsOneWidget);
+
+      if (save) {
+        await tester.drag(find.byType(ListView), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save'));
+      } else {
+        await tester.pageBack();
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncPairEditScreen), findsNothing);
+      expect(folders.released, save ? isEmpty : ['content://tree/new']);
+    });
+  }
+
   group('leaving a screen while it waits', () {
     final navigator = GlobalKey<NavigatorState>();
 
@@ -1009,6 +1055,19 @@ class _FlakyStore extends Fake implements FlutterSecureStorage {
     }
     return super.noSuchMethod(invocation);
   }
+}
+
+/// Keeps the pairs without the real store's static queue, which a widget
+/// test's fake time would leave hanging.
+class _PairStore extends SettingsStore {
+  List<Object?> pairs = const [];
+
+  @override
+  Future<List<Object?>> syncPairs(String serverId) async => pairs;
+
+  @override
+  Future<void> setSyncPairs(String serverId, List<Object?> pairs) async =>
+      this.pairs = pairs;
 }
 
 /// Takes until [gate] completes to note that a sign-in expired.
