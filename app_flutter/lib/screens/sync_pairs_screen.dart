@@ -159,11 +159,21 @@ Future<void> openAlbumSync(
   required String albumTitle,
 }) async {
   final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final pairs = [
-    for (final pair in await ref.read(syncPairsProvider.future))
-      if (pair.albumId == albumId) pair,
-  ];
+  final List<SyncPair> pairs;
+  try {
+    pairs = [
+      for (final pair in await ref.read(syncPairsProvider.future))
+        if (pair.albumId == albumId) pair,
+    ];
+  } catch (error) {
+    if (!context.mounted) return;
+    // Read again on the next tap, rather than failing for good.
+    ref.invalidate(syncPairsProvider);
+    messenger.showSnackBar(SnackBar(content: Text(describeError(error, l10n))));
+    return;
+  }
 
   void openNew() => navigator.push(
     MaterialPageRoute<void>(

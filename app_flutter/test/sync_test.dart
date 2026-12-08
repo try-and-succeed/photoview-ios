@@ -11,9 +11,11 @@ import 'package:photoview/api/client.dart';
 import 'package:photoview/api/media_files.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
+import 'package:photoview/api/settings_store.dart';
 import 'package:photoview/screens/sync_pairs_screen.dart';
 import 'package:photoview/screens/sync_run_screen.dart';
 import 'package:photoview/state/auth.dart';
+import 'package:photoview/state/search_limit.dart' show settingsStoreProvider;
 import 'package:photoview/state/sync_pairs.dart';
 import 'package:photoview/sync/sync_folders.dart';
 import 'package:photoview/sync/sync_pair.dart';
@@ -780,6 +782,40 @@ void main() {
   });
 
   group('SyncPairsNotifier', () {
+    test('a failed read is an error, not an empty list that the next save '
+        'would store', () async {
+      final store = _FlakyStore();
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          settingsStoreProvider.overrideWithValue(
+            SettingsStore(storage: store),
+          ),
+          syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authProvider.future);
+      await container.read(syncPairsProvider.notifier).save(_pair);
+
+      store.failReads = true;
+      container.invalidate(syncPairsProvider);
+      await expectLater(
+        container.read(syncPairsProvider.future),
+        throwsA(isA<StorageUnavailable>()),
+      );
+
+      store.failReads = false;
+      container.invalidate(syncPairsProvider);
+      await container
+          .read(syncPairsProvider.notifier)
+          .save(_pair.copyWithId('p2'));
+      expect(
+        (await container.read(syncPairsProvider.future)).map((p) => p.id),
+        ['p2', 'p1'],
+      );
+    });
+
     test('keeps pairs per account, newest first, and forgets them', () async {
       final container = ProviderContainer(
         overrides: [
@@ -819,6 +855,30 @@ extension on SyncPair {
     folderUri: folderUri,
     folderLabel: folderLabel,
   );
+}
+
+/// Secure storage that can be made to fail, on reading or on writing.
+class _FlakyStore extends Fake implements FlutterSecureStorage {
+  final values = <String, String>{};
+  bool failReads = false;
+  bool failWrites = false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final key = invocation.namedArguments[#key] as String;
+    switch (invocation.memberName) {
+      case #read:
+        return failReads
+            ? Future<String?>.error(StateError('keystore'))
+            : Future<String?>.value(values[key]);
+      case #write || #delete:
+        if (failWrites) return Future<void>.error(StateError('keystore'));
+        final value = invocation.namedArguments[#value] as String?;
+        value == null ? values.remove(key) : values[key] = value;
+        return Future<void>.value();
+    }
+    return super.noSuchMethod(invocation);
+  }
 }
 
 /// Pairs that are saved in memory only. The settings store queues its

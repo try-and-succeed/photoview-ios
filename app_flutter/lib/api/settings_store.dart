@@ -154,9 +154,13 @@ class SettingsStore {
 
   /// The album and folder pairs for copying files onto the phone that were
   /// made on [serverId], as their JSON records. Per account, because album
-  /// ids are. An unreadable record reads as none.
+  /// ids are.
+  ///
+  /// Throws [StorageUnavailable] when they cannot be read, unlike the
+  /// settings above: the next pair saved is written together with the ones
+  /// read here, so reading none by mistake would discard them all.
   Future<List<Object?>> syncPairs(String serverId) async {
-    final entry = (await _readAll())[serverId];
+    final entry = (await _readAllForWrite())[serverId];
     if (entry is! Map<String, dynamic>) return const [];
 
     final value = entry['syncPairs'];

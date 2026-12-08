@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.7.1 (38) — 2026-12-08
+## 1.7.1 (39) — 2026-12-08
 
 ### Fixed
 
@@ -29,6 +29,10 @@ shows the running version under Settings › Info.
   old one was deleted before the new one had its name; if that last step
   failed, neither was left. The old one is now kept until the new one is in
   place, and comes back if that fails.
+- **Copy pairs can no longer be lost to a storage hiccup.** When the phone's
+  secure storage failed to answer once, the app took it for no pairs, and
+  the next pair saved replaced all the others. It now says that they could
+  not be read.
 
 ## 1.7.0 (32) — 2026-12-06
 
