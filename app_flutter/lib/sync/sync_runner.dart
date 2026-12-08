@@ -343,6 +343,7 @@ Future<SyncOutcome> _runSync({
       await folders.delete(uri, leftover.id);
     } catch (error) {
       if (ends(error)) return stop(error);
+      failures.add((path: leftover.path, error: error));
     }
   }
 

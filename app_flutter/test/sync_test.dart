@@ -93,6 +93,7 @@ class _MemoryFolders implements SyncFolders {
   final deleted = <String>[];
   bool access = true;
   Set<String> failWrites = {};
+  Set<String> failDeletes = {};
 
   @override
   bool get isSupported => true;
@@ -136,7 +137,10 @@ class _MemoryFolders implements SyncFolders {
   }
 
   @override
-  Future<void> delete(String uri, String id) async => deleted.add(id);
+  Future<void> delete(String uri, String id) async {
+    if (failDeletes.contains(id)) throw const FolderWriteFailed('read-only');
+    deleted.add(id);
+  }
 }
 
 void main() {
@@ -418,6 +422,24 @@ void main() {
       );
       expect(outcome.copied, 1);
       expect(outcome.stoppedBy, isA<FolderAccessLost>());
+    });
+
+    test('says when a cut-off copy could not be cleared', () async {
+      final local = LocalTree(
+        rootId: 'root',
+        entries: [_file('x.jpg$partFileSuffix', 1)],
+      );
+      final outcome = await runSync(
+        plan: planSync(pair: _pair, remote: const [], local: local.entries),
+        pair: _pair,
+        local: local,
+        session: _session,
+        fetcher: fetcher(),
+        folders: _MemoryFolders()..failDeletes = {'id:x.jpg$partFileSuffix'},
+        cancellation: DownloadCancellation(),
+      );
+      expect(outcome.failures.single.path, 'x.jpg$partFileSuffix');
+      expect(outcome.stoppedBy, isNull);
     });
 
     /// A server whose name cannot be looked up for the first [failing]
