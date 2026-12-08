@@ -7,6 +7,14 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.7.1 (33) — 2026-12-08
+
+### Fixed
+
+- **Copying with deletion no longer deletes a file that is still on the
+  server** but that the server offers no original of at the moment. It was
+  taken for missing and listed to be deleted.
+
 ## 1.7.0 (32) — 2026-12-06
 
 ### Added

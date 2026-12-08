@@ -143,8 +143,10 @@ class RemoteFile {
   /// Where it goes, relative to the picked folder, with `/` between parts.
   final String path;
 
-  /// The server address of its original.
-  final String url;
+  /// The server address of its original; null when the server offers none.
+  /// There is nothing to copy then, but the file is on the server all the
+  /// same, so one already on the phone is not to be deleted.
+  final String? url;
   final int size;
 
   const RemoteFile({required this.path, required this.url, required this.size});
@@ -227,6 +229,7 @@ SyncPlan planSync({
   for (final file in remote) {
     final key = file.path.toLowerCase();
     if (!wanted.add(key)) continue;
+    if (file.url == null) continue;
     final there = localFiles[key];
     if (there != null && there.size == file.size) {
       unchanged++;

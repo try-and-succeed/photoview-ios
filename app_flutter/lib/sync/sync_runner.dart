@@ -17,8 +17,8 @@ const syncPageSize = 500;
 /// folder named after it, when [SyncPair.subAlbums] is on.
 ///
 /// [onProgress] hears the albums looked at and the files found so far.
-/// Files the server offers no original for are left out, as there is
-/// nothing to copy.
+/// Files the server offers no original for are in it without an address:
+/// nothing to copy, but not missing on the server either.
 Future<List<RemoteFile>> collectRemoteFiles(
   PhotoviewClient client,
   SyncPair pair, {
@@ -40,15 +40,12 @@ Future<List<RemoteFile>> collectRemoteFiles(
         offset: offset,
       );
       for (final media in page.media) {
-        final url = media.url;
         final name = safeFileName(media.title);
-        if (url == null || name.isEmpty || !pair.takes(name, media.type)) {
-          continue;
-        }
+        if (name.isEmpty || !pair.takes(name, media.type)) continue;
         files.add(
           RemoteFile(
             path: album.path.isEmpty ? name : '${album.path}/$name',
-            url: url,
+            url: media.url,
             size: media.size,
           ),
         );
@@ -257,7 +254,8 @@ Future<SyncOutcome> _runSync({
       try {
         return await fetcher.fetch(
           session,
-          file.url,
+          // Only files with an address are planned to be copied.
+          file.url!,
           fileName: file.name,
           cancellation: cancellation,
           onProgress: (received) => report(file.path, received, file.size),

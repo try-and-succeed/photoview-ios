@@ -223,6 +223,32 @@ void main() {
       expect(plan.deletions.map((d) => d.path), ['gone.jpg', 'sub/old.png']);
     });
 
+    test('keeps a file the server has but offers no original of', () async {
+      final pair = _pair.copyWith(deleteMissing: true);
+      final remote = await collectRemoteFiles(
+        _AlbumClient(
+          media: {
+            'a': const [
+              SyncMedia(
+                title: 'photo.jpg',
+                type: MediaType.photo,
+                url: null,
+                size: 0,
+              ),
+            ],
+          },
+        ),
+        pair,
+      );
+      final plan = planSync(
+        pair: pair,
+        remote: remote,
+        local: [_file('photo.jpg', 5), _file('gone.jpg', 5)],
+      );
+      expect(plan.copies, isEmpty);
+      expect(plan.deletions.map((d) => d.path), ['gone.jpg']);
+    });
+
     test('without sub-albums, leaves the folders below alone', () {
       final plan = planSync(
         pair: _pair.copyWith(deleteMissing: true, subAlbums: false),
