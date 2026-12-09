@@ -7,6 +7,52 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.7.1 (47) — 2026-12-08
+
+### Fixed
+
+- **Copying with deletion no longer deletes a file that is still on the
+  server** but that the server offers no original of at the moment. It was
+  taken for missing and listed to be deleted.
+- **Files whose names would be the same on the phone are all copied.** Names
+  that differ only in case or in characters such as `:` and `?` ended up at
+  one path, and all but the first were left out without a word. The others
+  now carry a number, as in `a_b (12).jpg`.
+- **A copy ends when the server stops answering**, after three files in a
+  row, instead of waiting out the time limit for every file left. A single
+  file the server cannot deliver still does not hold up the others.
+- The remains of a cut-off copy that cannot be removed are listed among the
+  failures instead of being passed over.
+- A file the phone refuses to delete is listed as failed instead of being
+  counted as deleted.
+- **Replacing a file on the phone can no longer lose both versions.** The
+  old one was deleted before the new one had its name; if that last step
+  failed, neither was left. The old one is now kept until the new one is in
+  place, and comes back if that fails.
+- **Copy pairs can no longer be lost to a storage hiccup.** When the phone's
+  secure storage failed to answer once, the app took it for no pairs, and
+  the next pair saved replaced all the others. It now says that they could
+  not be read.
+- A copy pair that could not be removed stays in the list, instead of
+  vanishing despite the error message.
+- Leaving an album, a copy pair's form or a copy while it still waits for
+  something no longer opens or closes another screen afterwards.
+- Access to a folder picked for a copy pair is given back when the pair is
+  not saved with it.
+- A server that went back to the older scanner queue is remembered as such,
+  instead of being asked for the newer one on every update.
+- Right after switching servers, the scan buttons in the album list no
+  longer carry the other server's root album; they come back once this
+  server's is known.
+- A scan that fails after "Show" was tapped says so; before, closing the
+  message a second time got in the way.
+- "Find matching unnamed faces" also works for a person whose only confirmed
+  face is on a photo with another, unconfirmed one of theirs.
+- **Assigning matching faces no longer overrides what was decided on the
+  photo.** A face given to somebody else in the photo opened by holding it
+  stayed ticked and was then moved to this person after all. It now leaves
+  the list.
+
 ## 1.7.0 (32) — 2026-12-06
 
 ### Added

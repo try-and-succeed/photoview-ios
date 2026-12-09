@@ -12,6 +12,7 @@ import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.IOException
 import java.util.concurrent.Executors
 
 /**
@@ -66,10 +67,7 @@ class MainActivity : FlutterActivity() {
             "delete" -> inBackground(result) {
                 val tree = Uri.parse(call.argument<String>("uri"))
                 val id = call.argument<String>("id")!!
-                DocumentsContract.deleteDocument(
-                    contentResolver,
-                    DocumentsContract.buildDocumentUriUsingTree(tree, id),
-                )
+                delete(DocumentsContract.buildDocumentUriUsingTree(tree, id))
                 null
             }
             else -> result.notImplemented()
@@ -226,13 +224,31 @@ class MainActivity : FlutterActivity() {
         return DocumentsContract.getDocumentId(created)
     }
 
+    /** Deletes [document]. The system answers false, rather than throwing,
+     *  for some failures; that must not pass for deleted. */
+    private fun delete(document: Uri) {
+        if (!DocumentsContract.deleteDocument(contentResolver, document)) {
+            throw IOException("Cannot delete ${document.lastPathSegment}")
+        }
+    }
+
+    /** Renames [document] and returns where it is now. Null from the system
+     *  means it failed. */
+    private fun rename(document: Uri, name: String): Uri =
+        DocumentsContract.renameDocument(contentResolver, document, name)
+            ?: throw IOException("Cannot rename to $name")
+
     /** Copies [sourcePath] into the folder [parentId] as [name].
      *
      *  Written under a temporary name first and renamed once complete, so an
      *  interrupted copy never leaves a half file under the real name — which
      *  the next run would take for the finished one if its size happened to
-     *  fit. A file to replace ([replaceId]) is removed only once the new one
-     *  is complete. */
+     *  fit.
+     *
+     *  A file to replace ([replaceId]) is first moved aside, and deleted only
+     *  once the new one has its name; if that fails, it gets its name back.
+     *  One left aside by a run that was killed in between is removed by a
+     *  later run, once a file stands in its place again (`planSync`). */
     private fun writeFile(
         tree: Uri,
         parentId: String,
@@ -254,15 +270,33 @@ class MainActivity : FlutterActivity() {
             output.use { out ->
                 File(sourcePath).inputStream().use { it.copyTo(out, 1 shl 16) }
             }
-            if (replaceId != null) {
-                DocumentsContract.deleteDocument(
-                    contentResolver,
-                    DocumentsContract.buildDocumentUriUsingTree(tree, replaceId),
+            val replaced = replaceId?.let {
+                rename(
+                    DocumentsContract.buildDocumentUriUsingTree(tree, it),
+                    name + REPLACED_SUFFIX,
                 )
             }
-            val renamed = DocumentsContract.renameDocument(contentResolver, temporary, name)
-                ?: temporary
-            return DocumentsContract.getDocumentId(renamed)
+            val finished = try {
+                rename(temporary, name)
+            } catch (e: Exception) {
+                if (replaced != null) {
+                    try {
+                        rename(replaced, name)
+                    } catch (_: Exception) {
+                        // Still there under the other name; the first failure
+                        // is the one to report.
+                    }
+                }
+                throw e
+            }
+            if (replaced != null) {
+                try {
+                    delete(replaced)
+                } catch (_: Exception) {
+                    // The new file is in place; a later run clears this one.
+                }
+            }
+            return DocumentsContract.getDocumentId(finished)
         } catch (e: Exception) {
             try {
                 DocumentsContract.deleteDocument(contentResolver, temporary)
@@ -276,6 +310,7 @@ class MainActivity : FlutterActivity() {
         private const val CHANNEL = "photoview/sync_folders"
         private const val PICK_REQUEST = 4711
         private const val PART_SUFFIX = ".photoview-part"
+        private const val REPLACED_SUFFIX = ".photoview-old"
         private const val READ_WRITE =
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }

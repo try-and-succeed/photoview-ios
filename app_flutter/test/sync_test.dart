@@ -11,9 +11,11 @@ import 'package:photoview/api/client.dart';
 import 'package:photoview/api/media_files.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
+import 'package:photoview/api/settings_store.dart';
 import 'package:photoview/screens/sync_pairs_screen.dart';
 import 'package:photoview/screens/sync_run_screen.dart';
 import 'package:photoview/state/auth.dart';
+import 'package:photoview/state/search_limit.dart' show settingsStoreProvider;
 import 'package:photoview/state/sync_pairs.dart';
 import 'package:photoview/sync/sync_folders.dart';
 import 'package:photoview/sync/sync_pair.dart';
@@ -91,8 +93,10 @@ class _MemoryFolders implements SyncFolders {
   final created = <String>[];
   final written = <String>[];
   final deleted = <String>[];
+  final released = <String>[];
   bool access = true;
   Set<String> failWrites = {};
+  Set<String> failDeletes = {};
 
   @override
   bool get isSupported => true;
@@ -105,7 +109,7 @@ class _MemoryFolders implements SyncFolders {
   Future<bool> hasAccess(String uri) async => access;
 
   @override
-  Future<void> release(String uri) async {}
+  Future<void> release(String uri) async => released.add(uri);
 
   @override
   Future<LocalTree> list(String uri) async =>
@@ -136,7 +140,10 @@ class _MemoryFolders implements SyncFolders {
   }
 
   @override
-  Future<void> delete(String uri, String id) async => deleted.add(id);
+  Future<void> delete(String uri, String id) async {
+    if (failDeletes.contains(id)) throw const FolderWriteFailed('read-only');
+    deleted.add(id);
+  }
 }
 
 void main() {
@@ -223,6 +230,32 @@ void main() {
       expect(plan.deletions.map((d) => d.path), ['gone.jpg', 'sub/old.png']);
     });
 
+    test('keeps a file the server has but offers no original of', () async {
+      final pair = _pair.copyWith(deleteMissing: true);
+      final remote = await collectRemoteFiles(
+        _AlbumClient(
+          media: {
+            'a': const [
+              SyncMedia(
+                title: 'photo.jpg',
+                type: MediaType.photo,
+                url: null,
+                size: 0,
+              ),
+            ],
+          },
+        ),
+        pair,
+      );
+      final plan = planSync(
+        pair: pair,
+        remote: remote,
+        local: [_file('photo.jpg', 5), _file('gone.jpg', 5)],
+      );
+      expect(plan.copies, isEmpty);
+      expect(plan.deletions.map((d) => d.path), ['gone.jpg']);
+    });
+
     test('without sub-albums, leaves the folders below alone', () {
       final plan = planSync(
         pair: _pair.copyWith(deleteMissing: true, subAlbums: false),
@@ -242,6 +275,22 @@ void main() {
       expect(plan.deletions, isEmpty);
       expect(plan.leftovers.map((l) => l.path), ['x.jpg$partFileSuffix']);
     });
+  });
+
+  test('a file moved aside for a newer one is cleared only once that one is '
+      'there', () {
+    final plan = planSync(
+      pair: _pair.copyWith(deleteMissing: true),
+      remote: [_remote('a.jpg', 3), _remote('b.jpg', 3)],
+      local: [
+        _file('a.jpg$replacedFileSuffix', 1),
+        _file('b.jpg$replacedFileSuffix', 1),
+        _file('B.jpg', 3),
+      ],
+    );
+    expect(plan.copies.map((c) => c.file.path), ['a.jpg']);
+    expect(plan.leftovers.map((l) => l.path), ['b.jpg$replacedFileSuffix']);
+    expect(plan.deletions, isEmpty);
   });
 
   group('collectRemoteFiles', () {
@@ -272,6 +321,39 @@ void main() {
       expect(files.map((f) => f.path), contains('Day_ 1/in sub.jpg'));
       expect(files.map((f) => f.path), contains('Day_ 1/Evening/deeper.jpg'));
       expect(client.pages, [('a', 0), ('a', syncPageSize), ('s', 0), ('t', 0)]);
+    });
+
+    test('gives files that would share a path one each, the same whatever '
+        'order they come in', () async {
+      SyncMedia media(String id, String title) => SyncMedia(
+        id: id,
+        title: title,
+        type: MediaType.photo,
+        url: '/api/photo/$id',
+        size: 1,
+      );
+      final all = [
+        media('9', 'a:b.jpg'),
+        media('10', 'a?b.jpg'),
+        media('11', 'A_B.JPG'),
+        // Already has the name the second would get.
+        media('12', 'a_b (10).jpg'),
+        // Listed twice, as when the album changes between two pages.
+        media('9', 'a:b.jpg'),
+      ];
+      for (final order in [all, all.reversed.toList()]) {
+        final files = await collectRemoteFiles(
+          _AlbumClient(media: {'a': order}),
+          _pair,
+        );
+        expect({for (final f in files) f.url: f.path}, {
+          '/api/photo/9': 'a_b.jpg',
+          '/api/photo/10': 'a_b (10) (10).jpg',
+          '/api/photo/11': 'A_B (11).JPG',
+          '/api/photo/12': 'a_b (10).jpg',
+        });
+        expect(files, hasLength(4));
+      }
     });
 
     test('without sub-albums, reads only the album itself', () async {
@@ -359,6 +441,24 @@ void main() {
       );
       expect(outcome.copied, 1);
       expect(outcome.stoppedBy, isA<FolderAccessLost>());
+    });
+
+    test('says when a cut-off copy could not be cleared', () async {
+      final local = LocalTree(
+        rootId: 'root',
+        entries: [_file('x.jpg$partFileSuffix', 1)],
+      );
+      final outcome = await runSync(
+        plan: planSync(pair: _pair, remote: const [], local: local.entries),
+        pair: _pair,
+        local: local,
+        session: _session,
+        fetcher: fetcher(),
+        folders: _MemoryFolders()..failDeletes = {'id:x.jpg$partFileSuffix'},
+        cancellation: DownloadCancellation(),
+      );
+      expect(outcome.failures.single.path, 'x.jpg$partFileSuffix');
+      expect(outcome.stoppedBy, isNull);
     });
 
     /// A server whose name cannot be looked up for the first [failing]
@@ -450,6 +550,44 @@ void main() {
       expect(outcome.failures, isEmpty);
       expect(outcome.stoppedBy, isNull);
       expect(server.asked, hasLength(4));
+    });
+
+    /// Answers every file but those [stalls] picks, which time out.
+    ({MediaFileFetcher fetcher, List<String> asked}) stalling(
+      bool Function(String path) stalls,
+    ) {
+      final asked = <String>[];
+      return (
+        fetcher: MediaFileFetcher(
+          newClient: () => MockClient.streaming((request, _) async {
+            asked.add(request.url.path);
+            if (stalls(request.url.path)) throw TimeoutException('stalled');
+            return http.StreamedResponse(Stream.value([1, 1, 1]), 200);
+          }),
+          directory: () async => temp,
+        ),
+        asked: asked,
+      );
+    }
+
+    test('a server that stops answering ends the run after a few files', () async {
+      final server = stalling((_) => true);
+      final outcome = await run(server.fetcher, [
+        for (var i = 0; i < 20; i++) '$i.jpg',
+      ]);
+      expect(outcome.stoppedBy, isA<TimeoutException>());
+      // Three tries each.
+      expect(server.asked, hasLength(syncMaxBrokenOff * 3));
+    });
+
+    test('single files that stall do not keep the others back', () async {
+      final server = stalling((path) => path.contains('bad'));
+      final outcome = await run(server.fetcher, [
+        'bad1.jpg', 'bad2.jpg', 'a.jpg', 'bad3.jpg', 'b.jpg', //
+      ]);
+      expect(outcome.stoppedBy, isNull);
+      expect(outcome.copied, 2);
+      expect(outcome.failures, hasLength(3));
     });
 
     test('a server out of reach after every try ends the run instead of '
@@ -644,7 +782,216 @@ void main() {
     });
   });
 
+  for (final save in [true, false]) {
+    final fate = save ? 'kept once saved' : 'given back when the form is left';
+    testWidgets('a folder picked in the form is $fate', (tester) async {
+      final folders = _MemoryFolders();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionProvider.overrideWithValue(_session),
+            settingsStoreProvider.overrideWithValue(_PairStore()),
+            syncFoldersProvider.overrideWithValue(folders),
+          ],
+          child: localizedApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        const SyncPairEditScreen(pair: _pair, isNew: true),
+                  ),
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.folder_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('New'), findsOneWidget);
+
+      if (save) {
+        await tester.drag(find.byType(ListView), const Offset(0, -600));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save'));
+      } else {
+        await tester.pageBack();
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncPairEditScreen), findsNothing);
+      expect(folders.released, save ? isEmpty : ['content://tree/new']);
+    });
+  }
+
+  group('leaving a screen while it waits', () {
+    final navigator = GlobalKey<NavigatorState>();
+
+    /// [screen] on top of a page that says "below", on top of the first one.
+    Future<void> open(
+      WidgetTester tester,
+      Widget screen,
+      List<Override> overrides,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides,
+          child: localizedApp(
+            home: Navigator(
+              key: navigator,
+              onGenerateRoute: (_) => MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: Text('first')),
+              ),
+            ),
+          ),
+        ),
+      );
+      for (final page in [const Scaffold(body: Text('below')), screen]) {
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(builder: (_) => page),
+        );
+      }
+      // Not settled: a run that is reading shows a bar that never rests.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('an album does not open the form afterwards', (tester) async {
+      final gate = Completer<void>();
+      await open(
+        tester,
+        Consumer(
+          builder: (context, ref, _) => TextButton(
+            onPressed: () =>
+                openAlbumSync(context, ref, albumId: 'a', albumTitle: 'Trip'),
+            child: const Text('copy'),
+          ),
+        ),
+        [
+          syncPairsProvider.overrideWith(() => _HeldPairs([], gate: gate)),
+        ],
+      );
+      await tester.tap(find.text('copy'));
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.byType(SyncPairEditScreen), findsNothing);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('a removed pair does not close the page below its form', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final held = _HeldPairs([_pair], removing: gate);
+      await open(tester, const SyncPairEditScreen(pair: _pair, isNew: false), [
+        syncPairsProvider.overrideWith(() => held),
+      ]);
+      await tester.tap(find.byTooltip('Remove'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Remove'));
+      await tester.pumpAndSettle();
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(held.removed, ['p1']);
+      expect(find.text('below'), findsOneWidget);
+    });
+
+    testWidgets('an expired sign-in is not shown on a run already left', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      await open(tester, const SyncRunScreen(pair: _pair), [
+        authProvider.overrideWith(() => _SlowExpiry(gate)),
+        sessionProvider.overrideWithValue(_session),
+        clientProvider.overrideWithValue(null),
+        syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        screenAwakeProvider.overrideWithValue((_) async {}),
+        syncPairsProvider.overrideWith(_SavedPairs.new),
+      ]);
+      navigator.currentState!.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      gate.complete();
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('SyncPairsNotifier', () {
+    test('a failed read is an error, not an empty list that the next save '
+        'would store', () async {
+      final store = _FlakyStore();
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          settingsStoreProvider.overrideWithValue(
+            SettingsStore(storage: store),
+          ),
+          syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authProvider.future);
+      await container.read(syncPairsProvider.notifier).save(_pair);
+
+      store.failReads = true;
+      container.invalidate(syncPairsProvider);
+      await expectLater(
+        container.read(syncPairsProvider.future),
+        throwsA(isA<StorageUnavailable>()),
+      );
+
+      store.failReads = false;
+      container.invalidate(syncPairsProvider);
+      await container
+          .read(syncPairsProvider.notifier)
+          .save(_pair.copyWithId('p2'));
+      expect(
+        (await container.read(syncPairsProvider.future)).map((p) => p.id),
+        ['p2', 'p1'],
+      );
+    });
+
+    test('a change that cannot be stored does not show, nor get stored with '
+        'the next', () async {
+      final store = _FlakyStore();
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          settingsStoreProvider.overrideWithValue(
+            SettingsStore(storage: store),
+          ),
+          syncFoldersProvider.overrideWithValue(_MemoryFolders()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(authProvider.future);
+      final notifier = container.read(syncPairsProvider.notifier);
+      List<String> shown() => [
+        for (final p in container.read(syncPairsProvider).requireValue) p.id,
+      ];
+      await notifier.save(_pair);
+
+      store.failWrites = true;
+      await expectLater(notifier.remove(_pair), throwsStateError);
+      expect(shown(), ['p1']);
+
+      // Two at once: neither may be built on the pairs before the other.
+      store.failWrites = false;
+      await Future.wait([
+        notifier.save(_pair.copyWithId('p2')),
+        notifier.save(_pair.copyWithId('p3')),
+      ]);
+      expect(shown(), ['p3', 'p2', 'p1']);
+    });
+
     test('keeps pairs per account, newest first, and forgets them', () async {
       final container = ProviderContainer(
         overrides: [
@@ -686,6 +1033,53 @@ extension on SyncPair {
   );
 }
 
+/// Secure storage that can be made to fail, on reading or on writing.
+class _FlakyStore extends Fake implements FlutterSecureStorage {
+  final values = <String, String>{};
+  bool failReads = false;
+  bool failWrites = false;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    final key = invocation.namedArguments[#key] as String;
+    switch (invocation.memberName) {
+      case #read:
+        return failReads
+            ? Future<String?>.error(StateError('keystore'))
+            : Future<String?>.value(values[key]);
+      case #write || #delete:
+        if (failWrites) return Future<void>.error(StateError('keystore'));
+        final value = invocation.namedArguments[#value] as String?;
+        value == null ? values.remove(key) : values[key] = value;
+        return Future<void>.value();
+    }
+    return super.noSuchMethod(invocation);
+  }
+}
+
+/// Keeps the pairs without the real store's static queue, which a widget
+/// test's fake time would leave hanging.
+class _PairStore extends SettingsStore {
+  List<Object?> pairs = const [];
+
+  @override
+  Future<List<Object?>> syncPairs(String serverId) async => pairs;
+
+  @override
+  Future<void> setSyncPairs(String serverId, List<Object?> pairs) async =>
+      this.pairs = pairs;
+}
+
+/// Takes until [gate] completes to note that a sign-in expired.
+class _SlowExpiry extends _FixedAuth {
+  _SlowExpiry(this.gate);
+
+  final Completer<void> gate;
+
+  @override
+  Future<void> sessionExpired(Session expired) => gate.future;
+}
+
 /// Pairs that are saved in memory only. The settings store queues its
 /// writes in a static future, which a write left pending in a widget test's
 /// fake time would hold up for every later test.
@@ -722,16 +1116,24 @@ class _LosingFolders extends _MemoryFolders {
 
 /// Pairs held in memory that can be removed, recording which were.
 class _HeldPairs extends SyncPairsNotifier {
-  _HeldPairs(this.initial);
+  _HeldPairs(this.initial, {this.gate, this.removing});
 
   final List<SyncPair> initial;
+
+  /// When set, the pairs are read, or one is removed, once this completes.
+  final Completer<void>? gate;
+  final Completer<void>? removing;
   final removed = <String>[];
 
   @override
-  Future<List<SyncPair>> build() async => initial;
+  Future<List<SyncPair>> build() async {
+    await gate?.future;
+    return initial;
+  }
 
   @override
   Future<void> remove(SyncPair pair) async {
+    await removing?.future;
     removed.add(pair.id);
     state = AsyncData([for (final p in await future) if (p.id != pair.id) p]);
   }

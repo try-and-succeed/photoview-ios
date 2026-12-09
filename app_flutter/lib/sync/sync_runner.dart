@@ -17,15 +17,16 @@ const syncPageSize = 500;
 /// folder named after it, when [SyncPair.subAlbums] is on.
 ///
 /// [onProgress] hears the albums looked at and the files found so far.
-/// Files the server offers no original for are left out, as there is
-/// nothing to copy.
+/// Files the server offers no original for are in it without an address:
+/// nothing to copy, but not missing on the server either. Two files that
+/// would get the same path are told apart (see [_withOwnPaths]).
 Future<List<RemoteFile>> collectRemoteFiles(
   PhotoviewClient client,
   SyncPair pair, {
   void Function(int albums, int files)? onProgress,
   bool Function()? isCancelled,
 }) async {
-  final files = <RemoteFile>[];
+  final files = <({String id, RemoteFile file})>[];
   final queue = <({String id, String path})>[(id: pair.albumId, path: '')];
   var albums = 0;
 
@@ -40,18 +41,16 @@ Future<List<RemoteFile>> collectRemoteFiles(
         offset: offset,
       );
       for (final media in page.media) {
-        final url = media.url;
         final name = safeFileName(media.title);
-        if (url == null || name.isEmpty || !pair.takes(name, media.type)) {
-          continue;
-        }
-        files.add(
-          RemoteFile(
+        if (name.isEmpty || !pair.takes(name, media.type)) continue;
+        files.add((
+          id: media.id,
+          file: RemoteFile(
             path: album.path.isEmpty ? name : '${album.path}/$name',
-            url: url,
+            url: media.url,
             size: media.size,
           ),
-        );
+        ));
       }
       if (offset == 0 && pair.subAlbums) {
         for (final sub in page.subAlbums) {
@@ -71,7 +70,49 @@ Future<List<RemoteFile>> collectRemoteFiles(
     onProgress?.call(albums, files.length);
   }
 
-  return files;
+  return _withOwnPaths(files);
+}
+
+/// [files] with a path of its own for each.
+///
+/// Different files can end up at one path: names that differ only in case or
+/// in characters a phone cannot store, or two sub-albums of one title. The
+/// file with the lowest id keeps the path and the others get their id added,
+/// "a (12).jpg" — by id rather than by the server's order, so every run
+/// gives them the same names. A file listed twice is taken once.
+List<RemoteFile> _withOwnPaths(List<({String id, RemoteFile file})> files) {
+  final byPath = <String, Map<String, RemoteFile>>{};
+  for (final (:id, :file) in files) {
+    (byPath[file.path.toLowerCase()] ??= {}).putIfAbsent(id, () => file);
+  }
+
+  final taken = byPath.keys.toSet();
+  final result = <RemoteFile>[];
+  for (final sharing in byPath.values) {
+    final ids = sharing.keys.toList();
+    if (ids.length > 1) {
+      ids.sort((a, b) {
+        final byLength = a.length.compareTo(b.length);
+        return byLength != 0 ? byLength : a.compareTo(b);
+      });
+    }
+    result.add(sharing[ids.first]!);
+    for (final id in ids.skip(1)) {
+      final file = sharing[id]!;
+      final dot = file.name.lastIndexOf('.');
+      final stemEnd =
+          file.path.length - (dot > 0 ? file.name.length - dot : 0);
+      var stem = file.path.substring(0, stemEnd);
+      final extension = file.path.substring(stemEnd);
+      do {
+        stem = '$stem ($id)';
+      } while (!taken.add('$stem$extension'.toLowerCase()));
+      result.add(
+        RemoteFile(path: '$stem$extension', url: file.url, size: file.size),
+      );
+    }
+  }
+  return result;
 }
 
 /// How a run went.
@@ -135,7 +176,9 @@ class SyncProgress {
 ///
 /// A download the network breaks off is tried again after each of
 /// [retryDelays]. A server still out of reach after the last ends the run
-/// too, rather than failing every file left in a row.
+/// too, rather than failing every file left in a row. One that is reached but
+/// stops answering gets [syncMaxBrokenOff] files in a row: a single file it
+/// cannot deliver must not keep the ones after it from being copied.
 Future<SyncOutcome> runSync({
   required SyncPlan plan,
   required SyncPair pair,
@@ -177,6 +220,10 @@ const syncRetryDelays = [
   Duration(seconds: 5),
   Duration(seconds: 15),
 ];
+
+/// How many files in a row may stay broken off after every new try before
+/// the run ends.
+const syncMaxBrokenOff = 3;
 
 /// Whether [error] is the network breaking off rather than the server
 /// answering, so trying again may work.
@@ -257,7 +304,8 @@ Future<SyncOutcome> _runSync({
       try {
         return await fetcher.fetch(
           session,
-          file.url,
+          // Only files with an address are planned to be copied.
+          file.url!,
           fileName: file.name,
           cancellation: cancellation,
           onProgress: (received) => report(file.path, received, file.size),
@@ -295,9 +343,11 @@ Future<SyncOutcome> _runSync({
       await folders.delete(uri, leftover.id);
     } catch (error) {
       if (ends(error)) return stop(error);
+      failures.add((path: leftover.path, error: error));
     }
   }
 
+  var brokenOff = 0;
   for (final copy in plan.copies) {
     if (cancellation.isCancelled) {
       return stop(const DownloadCancelledException());
@@ -318,8 +368,11 @@ Future<SyncOutcome> _runSync({
         await discardDownload(downloaded);
       }
       copied++;
+      brokenOff = 0;
     } catch (error) {
       if (ends(error)) return stop(error);
+      brokenOff = _isTransient(error) ? brokenOff + 1 : 0;
+      if (brokenOff >= syncMaxBrokenOff) return stop(error);
       failures.add((path: file.path, error: error));
     }
     done++;

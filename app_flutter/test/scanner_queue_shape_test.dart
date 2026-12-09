@@ -57,7 +57,8 @@ class _ShapedClient extends PhotoviewClient {
     asked.add('counts');
     if (!counts) {
       throw UnsupportedFieldException(
-        field: 'runningCount',
+        // The first field of the request that the job type lacks.
+        field: 'jobs',
         type: 'ScannerQueueItem',
       );
     }

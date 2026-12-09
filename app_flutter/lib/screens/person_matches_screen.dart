@@ -78,6 +78,9 @@ class _PersonMatchesScreenState extends ConsumerState<PersonMatchesScreen> {
   bool _searching = false;
   bool _assigning = false;
 
+  /// Whether a photo just closed is being checked for changes made there.
+  bool _checking = false;
+
   bool get _finished =>
       _candidates != null && _done >= _candidates!.length && _error == null;
 
@@ -178,18 +181,55 @@ class _PersonMatchesScreenState extends ConsumerState<PersonMatchesScreen> {
     }
   }
 
-  void _openPhoto(MergeFace face) => showFullscreenGallery(
-    context,
-    media: [
-      MediaItem(
-        id: face.mediaId,
-        type: MediaType.photo,
-        thumbnail: face.thumbnail,
-      ),
-    ],
-    initialIndex: 0,
-    showFaces: true,
-  );
+  /// Shows the photo [face] is on, and afterwards takes out what was settled
+  /// there: the gallery can assign or name the face, and assigning it here
+  /// as well would undo that.
+  Future<void> _openPhoto(MergeFace face) async {
+    // Held while the gallery is open, so its answer is still there after.
+    final faces = ref.listenManual(
+      mediaFacesProvider(face.mediaId),
+      (_, _) {},
+    );
+    try {
+      await showFullscreenGallery(
+        context,
+        media: [
+          MediaItem(
+            id: face.mediaId,
+            type: MediaType.photo,
+            thumbnail: face.thumbnail,
+          ),
+        ],
+        initialIndex: 0,
+        showFaces: true,
+      );
+      if (!mounted) return;
+      setState(() => _checking = true);
+      final now = await ref.read(mediaFacesProvider(face.mediaId).future);
+      if (!mounted) return;
+      setState(() => _dropSettled(face, now));
+    } catch (_) {
+      // Unknown whether it was settled: left out until ticked again.
+      if (mounted) setState(() => _excluded.add(face.id));
+    } finally {
+      faces.close();
+      if (mounted) setState(() => _checking = false);
+    }
+  }
+
+  /// Removes [face] unless [now], the faces on its photo, still has it
+  /// unconfirmed in the same unnamed group. A group that got a name takes
+  /// its other faces along: they are that person's now too.
+  void _dropSettled(MergeFace face, List<PhotoFace> now) {
+    final current = now.where((f) => f.id == face.id).firstOrNull;
+    final sameGroup = current?.group.id == face.groupId;
+    final named = (current?.group.label ?? '').isNotEmpty;
+    if (sameGroup && named) {
+      _faces.removeWhere((f) => f.groupId == face.groupId);
+    } else if (current == null || !sameGroup || current.verified) {
+      _faces.removeWhere((f) => f.id == face.id);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -214,7 +254,7 @@ class _PersonMatchesScreenState extends ConsumerState<PersonMatchesScreen> {
                   label: Text(
                     l10n.personMatchesAssign(widget.name, kept.length),
                   ),
-                  onPressed: _assigning || kept.isEmpty
+                  onPressed: _assigning || _checking || kept.isEmpty
                       ? null
                       : () => _assign(kept),
                 ),

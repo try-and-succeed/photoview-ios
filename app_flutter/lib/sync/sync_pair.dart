@@ -143,8 +143,10 @@ class RemoteFile {
   /// Where it goes, relative to the picked folder, with `/` between parts.
   final String path;
 
-  /// The server address of its original.
-  final String url;
+  /// The server address of its original; null when the server offers none.
+  /// There is nothing to copy then, but the file is on the server all the
+  /// same, so one already on the phone is not to be deleted.
+  final String? url;
   final int size;
 
   const RemoteFile({required this.path, required this.url, required this.size});
@@ -185,7 +187,7 @@ class SyncPlan {
   final List<LocalEntryRef> deletions;
 
   /// What a copy cut off on an earlier run left behind. Always removed: the
-  /// app wrote them, and they are never a finished file.
+  /// app wrote or renamed them, and the finished file is elsewhere.
   final List<LocalEntryRef> leftovers;
 
   /// Files already on the phone with the server's size.
@@ -227,6 +229,7 @@ SyncPlan planSync({
   for (final file in remote) {
     final key = file.path.toLowerCase();
     if (!wanted.add(key)) continue;
+    if (file.url == null) continue;
     final there = localFiles[key];
     if (there != null && there.size == file.size) {
       unchanged++;
@@ -248,6 +251,16 @@ SyncPlan planSync({
     final ref = LocalEntryRef(path: entry.path, id: entry.id, size: entry.size);
     if (entry.name.endsWith(partFileSuffix)) {
       leftovers.add(ref);
+      continue;
+    }
+    if (entry.name.endsWith(replacedFileSuffix)) {
+      // Only once a finished file stands in its place; until then this is
+      // the one copy on the phone.
+      final original = entry.path.substring(
+        0,
+        entry.path.length - replacedFileSuffix.length,
+      );
+      if (localFiles.containsKey(original.toLowerCase())) leftovers.add(ref);
       continue;
     }
     if (!pair.deleteMissing) continue;

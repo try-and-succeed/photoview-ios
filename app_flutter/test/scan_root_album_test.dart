@@ -38,6 +38,12 @@ class _LibraryClient extends PhotoviewClient {
   /// still walking the folders.
   Completer<void>? walk;
 
+  /// When set, the root album is named only once this completes.
+  Completer<void>? parent;
+
+  /// When set, a scan fails once [walk] completes.
+  Object? scanError;
+
   /// Jobs the queue shows, filled in when a held scan is answered.
   List<ScannerJob> queue = const [];
 
@@ -53,6 +59,7 @@ class _LibraryClient extends PhotoviewClient {
   @override
   Future<AlbumRef?> ownedParentAlbum(String albumId) async {
     parentsAskedFor.add(albumId);
+    await parent?.future;
     return root;
   }
 
@@ -63,6 +70,7 @@ class _LibraryClient extends PhotoviewClient {
   }) async {
     scans.add((albumId: albumId, onlyNew: onlyNewSubAlbums));
     await walk?.future;
+    if (scanError case final error?) throw error;
     return 'Scanner started';
   }
 }
@@ -188,6 +196,68 @@ void main() {
         find.text('Scanning this album and its new folders.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('says that a scan failed after its message was closed', (
+      tester,
+    ) async {
+      final client = await open(tester, root: root)
+        ..walk = Completer()
+        ..scanError = const ApiException('disk gone');
+      await tester.tap(scanRootNew);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+
+      client.walk!.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('disk gone'), findsOneWidget);
+    });
+
+    testWidgets("never offers another server's root album", (tester) async {
+      final current = StateProvider<PhotoviewClient?>(
+        (ref) => _LibraryClient(root: root),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          clientProvider.overrideWith((ref) => ref.watch(current)),
+          serverCapabilitiesProvider.overrideWith(
+            (ref) async => ServerCapabilities({
+              Capability.scanner: CapabilityState.supported,
+              Capability.scanAlbumNewSubAlbums: CapabilityState.supported,
+            }),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: localizedApp(home: const AlbumsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(scanRoot, findsOneWidget);
+
+      // The other server has not said yet which album is its root.
+      final asking = Completer<void>();
+      container.read(current.notifier).state = _LibraryClient(
+        root: const AlbumRef(id: '99', title: 'other'),
+      )..parent = asking;
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(scanRoot, findsNothing);
+      expect(scanRootNew, findsNothing);
+
+      asking.complete();
+      await tester.pumpAndSettle();
+      expect(scanRoot, findsOneWidget);
     });
 
     testWidgets('a server without the quick scan has only the full one', (

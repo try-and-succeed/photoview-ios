@@ -112,6 +112,7 @@ class _SyncRunScreenState extends ConsumerState<SyncRunScreen> {
     } catch (error) {
       if (!mounted) return;
       await _reportExpiredSignIn(error);
+      if (!mounted) return;
       setState(() => _error = error);
     } finally {
       _awake(false);

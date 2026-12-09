@@ -21,7 +21,8 @@ import 'gallery_tap_detector.dart';
 import 'media_details_sheet.dart';
 import 'photo_faces.dart';
 
-void showFullscreenGallery(
+/// Completes once the gallery is closed.
+Future<void> showFullscreenGallery(
   BuildContext context, {
   required List<MediaItem> media,
   required int initialIndex,
@@ -29,7 +30,7 @@ void showFullscreenGallery(
   bool showFaces = false,
   bool showAlbumLink = false,
 }) {
-  Navigator.of(context).push(
+  return Navigator.of(context).push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
       builder: (_) => FullscreenGallery(

@@ -159,11 +159,23 @@ Future<void> openAlbumSync(
   required String albumTitle,
 }) async {
   final navigator = Navigator.of(context);
+  final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final pairs = [
-    for (final pair in await ref.read(syncPairsProvider.future))
-      if (pair.albumId == albumId) pair,
-  ];
+  final List<SyncPair> pairs;
+  try {
+    pairs = [
+      for (final pair in await ref.read(syncPairsProvider.future))
+        if (pair.albumId == albumId) pair,
+    ];
+  } catch (error) {
+    if (!context.mounted) return;
+    // Read again on the next tap, rather than failing for good.
+    ref.invalidate(syncPairsProvider);
+    messenger.showSnackBar(SnackBar(content: Text(describeError(error, l10n))));
+    return;
+  }
+  // The album may have been left while the pairs were read.
+  if (!context.mounted) return;
 
   void openNew() => navigator.push(
     MaterialPageRoute<void>(
@@ -184,7 +196,6 @@ Future<void> openAlbumSync(
     openNew();
     return;
   }
-  if (!context.mounted) return;
 
   // A record, so "another folder" (no pair) is told apart from dismissing.
   final picked = await showDialog<({SyncPair? pair, bool remove})>(
@@ -242,8 +253,23 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
   late final _nameFilter = TextEditingController(text: widget.pair.nameFilter);
   bool _busy = false;
 
+  /// Folders picked in this form. The system grants lasting access on
+  /// picking, so whichever no pair ends up using are given back.
+  final _drafts = <String>{};
+  late final SyncPairsNotifier _pairs;
+
+  @override
+  void initState() {
+    super.initState();
+    _pairs = ref.read(syncPairsProvider.notifier);
+  }
+
+  /// Best effort: a permission kept too long harms nothing.
+  void _releaseDraft(String uri) => _pairs.releaseDraft(uri).ignore();
+
   @override
   void dispose() {
+    _drafts.forEach(_releaseDraft);
     _nameFilter.dispose();
     super.dispose();
   }
@@ -256,7 +282,9 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
     final l10n = AppLocalizations.of(context);
     try {
       final folder = await ref.read(syncFoldersProvider).pick();
-      if (folder == null || !mounted) return;
+      if (folder == null) return;
+      if (!mounted) return _releaseDraft(folder.uri);
+      _drafts.add(folder.uri);
       setState(() {
         _pair = _pair.copyWith(
           folderUri: folder.uri,
@@ -312,9 +340,15 @@ class _SyncPairEditScreenState extends ConsumerState<SyncPairEditScreen> {
                   ? null
                   : () async {
                       final navigator = Navigator.of(context);
-                      if (await removeSyncPair(context, ref, widget.pair)) {
-                        navigator.pop();
-                      }
+                      final form = ModalRoute.of(context);
+                      final gone = await removeSyncPair(
+                        context,
+                        ref,
+                        widget.pair,
+                      );
+                      // Only the form: left in the meantime, it is the
+                      // screen below that would close.
+                      if (gone && (form?.isCurrent ?? false)) navigator.pop();
                     },
             ),
         ],
