@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/client.dart';
@@ -44,13 +45,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     super.dispose();
   }
 
-  Future<void> _login() => ref
-      .read(authProvider.notifier)
-      .login(
-        instance: _instance.text,
-        username: _username.text,
-        password: _password.text,
-      );
+  Future<void> _login() async {
+    await ref
+        .read(authProvider.notifier)
+        .login(
+          instance: _instance.text,
+          username: _username.text,
+          password: _password.text,
+        );
+
+    // Only now, with the server having accepted them, are the details worth
+    // offering to the password manager. See the AutofillGroup in [build].
+    TextInput.finishAutofillContext();
+  }
 
   Future<void> _connect() async {
     if (_connecting) return;
@@ -274,7 +281,25 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       label: Text(l10n.welcomeAnotherServer),
                     ),
                   ] else
-                    ..._formFields(context, canGoBack: servers.isNotEmpty),
+                    // One group, so the password manager saves and fills user
+                    // name and password together. The app itself never keeps
+                    // the password; this hands it to whatever the user trusts
+                    // with it.
+                    //
+                    // Leaving the form must not save: a password that was just
+                    // rejected, or half typed before going back to the list,
+                    // would be offered for keeping. A sign-in the server
+                    // accepted saves explicitly in [_login].
+                    AutofillGroup(
+                      onDisposeAction: AutofillContextAction.cancel,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _formFields(
+                          context,
+                          canGoBack: servers.isNotEmpty,
+                        ),
+                      ),
+                    ),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     Text(
@@ -327,6 +352,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         border: OutlineInputBorder(),
       ),
       autocorrect: false,
+      autofillHints: const [AutofillHints.username],
       textInputAction: TextInputAction.next,
       onSubmitted: (_) => _passwordFocus.requestFocus(),
     ),

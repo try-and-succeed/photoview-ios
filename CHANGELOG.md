@@ -7,7 +7,16 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.8.0 (48) — 2026-12-10
+## 1.8.0 (49) — 2026-12-10
+
+### Added
+
+- **The password manager can remember the sign-in.** User name and password
+  are marked for Android's autofill, so Google's password manager or any
+  other one offers to save them once the server has accepted them, and fills
+  them in with a tap the next time a password is asked for. The app itself
+  still keeps only the token, never the password. A password the server
+  rejected is not offered for saving.
 
 ### Changed
 
