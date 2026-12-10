@@ -78,6 +78,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     }
   }
 
+  /// Leaves the form for the list, dropping what was typed from the password
+  /// manager's view: nothing here was accepted by a server.
+  void _backToSavedServers() {
+    TextInput.finishAutofillContext(shouldSave: false);
+    setState(() {
+      _addingServer = false;
+      _error = null;
+    });
+  }
+
   /// Puts a signed-out server back into the form, so only the password is
   /// left to type.
   void _signInAgain(SavedServer server) {
@@ -286,12 +296,17 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     // the password; this hands it to whatever the user trusts
                     // with it.
                     //
-                    // Leaving the form must not save: a password that was just
-                    // rejected, or half typed before going back to the list,
-                    // would be offered for keeping. A sign-in the server
-                    // accepted saves explicitly in [_login].
+                    // A sign-in the server accepted saves explicitly in
+                    // [_login]. Going back to the list drops what was typed
+                    // instead, in [_backToSavedServers], so a rejected or half
+                    // typed password is never offered for keeping.
+                    //
+                    // Not "cancel on dispose": a successful sign-in disposes
+                    // the form at once, and that cancel reached Android while
+                    // Samsung Pass was already showing its save dialog. The
+                    // default commit is harmless in both cases: after a
+                    // save or a drop there is nothing left to commit.
                     AutofillGroup(
-                      onDisposeAction: AutofillContextAction.cancel,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: _formFields(
@@ -380,12 +395,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (canGoBack) ...[
       const SizedBox(height: 8),
       TextButton(
-        onPressed: _connecting
-            ? null
-            : () => setState(() {
-                _addingServer = false;
-                _error = null;
-              }),
+        onPressed: _connecting ? null : _backToSavedServers,
         child: Text(l10n.welcomeBackToSavedServers),
       ),
     ],

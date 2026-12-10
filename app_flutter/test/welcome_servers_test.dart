@@ -159,8 +159,10 @@ void main() {
     testWidgets('user name and password are filled as one', (tester) async {
       await pumpForm(tester, SessionStore());
 
+      // No cancel when the form goes away: a successful sign-in disposes it
+      // while the password manager is showing its save dialog.
       final group = tester.widget<AutofillGroup>(find.byType(AutofillGroup));
-      expect(group.onDisposeAction, AutofillContextAction.cancel);
+      expect(group.onDisposeAction, AutofillContextAction.commit);
 
       final fields = find.descendant(
         of: find.byType(AutofillGroup),
@@ -194,11 +196,12 @@ void main() {
 
       expect(finished(tester), isEmpty);
 
-      // Nor when the form is left after it.
+      // Going back drops it before the form goes away. The form's own commit
+      // that follows finds nothing left to save.
       await tester.ensureVisible(find.text('Back to saved servers'));
       await tester.tap(find.text('Back to saved servers'));
       await tester.pumpAndSettle();
-      expect(finished(tester), [false]);
+      expect(finished(tester).first, isFalse);
     });
   });
 
