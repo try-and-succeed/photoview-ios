@@ -8,6 +8,7 @@ import 'package:photoview/state/auth.dart';
 import 'package:photoview/state/library.dart';
 import 'package:photoview/state/media_layout.dart';
 import 'package:photoview/state/search_limit.dart';
+import 'package:photoview/widgets/album_grid.dart';
 import 'package:photoview/widgets/fullscreen_gallery.dart';
 import 'package:photoview/widgets/media_grid.dart';
 
@@ -135,6 +136,52 @@ void main() {
 
     expect(find.byType(MediaThumbnail), findsNWidgets(3));
     expect(settings.layout, 'grid');
+  });
+
+  testWidgets('albums switch together with the photos', (tester) async {
+    final settings = _MemorySettings();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sessionProvider.overrideWithValue(_session),
+          settingsStoreProvider.overrideWithValue(settings),
+        ],
+        child: localizedApp(
+          home: Scaffold(
+            appBar: AppBar(actions: const [MediaLayoutButton()]),
+            body: CustomScrollView(
+              slivers: [
+                const AlbumSliverGrid(
+                  albums: [
+                    AlbumItem(id: 'a', title: 'Urlaub 2024'),
+                    AlbumItem(id: 'b', title: ''),
+                  ],
+                ),
+                MediaSliverGrid(media: _media),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlbumTile), findsNWidgets(2));
+    expect(find.byType(AlbumListRow), findsNothing);
+
+    await tester.tap(find.byTooltip('Show as list'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlbumTile), findsNothing);
+    expect(find.byType(AlbumListRow), findsNWidgets(2));
+    expect(find.byType(MediaListRow), findsNWidgets(3));
+    expect(find.text('Urlaub 2024'), findsOneWidget);
+    expect(find.text('Untitled album'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Show as tiles'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AlbumTile), findsNWidgets(2));
   });
 
   testWidgets('a long name wraps instead of being cut off', (tester) async {

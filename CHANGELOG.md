@@ -7,6 +7,16 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.8.0 (48) — 2026-12-10
+
+### Changed
+
+- **The list view now covers albums too.** The switch between tiles and
+  list changed only the photos, so the upper levels of a library, which
+  hold nothing but albums, stayed tiles. Albums now follow the same switch:
+  one row each, with a small cover, the whole title and an arrow. The album
+  overview has the switch as well.
+
 ## 1.7.1 (47) — 2026-12-08
 
 ### Fixed
