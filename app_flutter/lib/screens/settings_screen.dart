@@ -20,6 +20,7 @@ import 'sync_pairs_screen.dart';
 import '../util/image_cache.dart';
 import '../widgets/insecure_notice.dart';
 import '../widgets/search_limit_field.dart';
+import '../widgets/slideshow_seconds.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -190,7 +191,7 @@ class _PeopleOrderTile extends ConsumerWidget {
         title: Text(l10n.settingsPeopleOrder),
         children: [
           for (final order in PeopleOrder.values)
-            _ChoiceOption(
+            ChoiceOption(
               label: _label(l10n, order),
               selected: order == current,
               onTap: () => Navigator.of(context).pop(order),
@@ -246,50 +247,6 @@ class _PeopleOrderTile extends ConsumerWidget {
 class _SlideshowTile extends ConsumerWidget {
   const _SlideshowTile();
 
-  Future<void> _choose(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final current = ref.read(slideshowSecondsProvider).valueOrNull;
-
-    final picked = await showDialog<int>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(l10n.settingsSlideshowSeconds),
-        children: [
-          for (final seconds in slideshowSecondsChoices)
-            _ChoiceOption(
-              label: NumberFormat.decimalPattern().format(seconds),
-              selected: seconds == current,
-              onTap: () => Navigator.of(context).pop(seconds),
-            ),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Padding(
-              padding: const EdgeInsetsDirectional.only(end: 16, top: 8),
-              child: TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.actionCancel),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    if (picked == null) return;
-    try {
-      await ref.read(slideshowSecondsProvider.notifier).choose(picked);
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.settingsSlideshowNotSaved(describeError(error, l10n)),
-          ),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -301,7 +258,7 @@ class _SlideshowTile extends ConsumerWidget {
       leading: const Icon(Icons.slideshow_outlined),
       title: Text(l10n.settingsSlideshowSeconds),
       subtitle: Text(NumberFormat.decimalPattern().format(seconds)),
-      onTap: () => _choose(context, ref),
+      onTap: () => chooseSlideshowSeconds(context, ref),
     );
   }
 }
@@ -321,13 +278,13 @@ class _LanguageTile extends ConsumerWidget {
       builder: (context) => SimpleDialog(
         title: Text(l10n.settingsLanguage),
         children: [
-          _ChoiceOption(
+          ChoiceOption(
             label: l10n.settingsLanguageSystemDefault,
             selected: current == null,
             onTap: () => Navigator.of(context).pop((language: null)),
           ),
           for (final language in appLanguages)
-            _ChoiceOption(
+            ChoiceOption(
               label: language.nativeName,
               selected: current?.code == language.code,
               onTap: () => Navigator.of(context).pop((language: language)),
@@ -375,28 +332,6 @@ class _LanguageTile extends ConsumerWidget {
       title: Text(l10n.settingsLanguage),
       subtitle: Text(chosen?.nativeName ?? l10n.settingsLanguageSystemDefault),
       onTap: () => _choose(context, ref),
-    );
-  }
-}
-
-class _ChoiceOption extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ChoiceOption({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(label),
-      trailing: selected ? const Icon(Icons.check) : null,
-      selected: selected,
-      onTap: onTap,
     );
   }
 }
