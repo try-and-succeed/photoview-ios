@@ -7,10 +7,17 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.8.0 (50) — 2026-12-10
+## 1.8.0 (51) — 2026-12-14
 
 ### Added
 
+- **All albums a search finds can be played in one go.** "Play all" next to
+  the albums in the search results shows everything in them and in their
+  sub-albums full screen: album by album, oldest first, or shuffled, and
+  photos, videos or both. Videos play to their end before it goes on. Every
+  album the search finds is included, also those the search limit keeps off
+  the screen. In album order it starts at once and loads the rest while
+  playing; shuffled, it collects everything first.
 - **The password manager can remember the sign-in.** User name and password
   are marked for Android's autofill, so Google's password manager or any
   other one offers to save them once the server has accepted them, and fills

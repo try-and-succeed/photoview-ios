@@ -725,6 +725,45 @@
   "@slideshowStop": {
     "description": "Tooltip of the same button while the slideshow runs."
   },
+  "playAlbums": "Play all",
+  "@playAlbums": {
+    "description": "Button next to the albums a search found: plays the media of all of them, and of their sub-albums, one after another."
+  },
+  "playAlbumsOrder": "Order",
+  "@playAlbumsOrder": {
+    "description": "Heading above the choice between album order and shuffled."
+  },
+  "playAlbumsByAlbum": "By album",
+  "@playAlbumsByAlbum": {
+    "description": "Choice: album after album, each oldest first. Shown on a narrow button."
+  },
+  "playAlbumsShuffled": "Shuffled",
+  "@playAlbumsShuffled": {
+    "description": "Choice: random order. Shown on a narrow button."
+  },
+  "playAlbumsContent": "Content",
+  "@playAlbumsContent": {
+    "description": "Heading above the choice between photos, videos and both."
+  },
+  "playAlbumsBoth": "Both",
+  "@playAlbumsBoth": {
+    "description": "Choice: photos and videos. Shown on a narrow button."
+  },
+  "playAlbumsLoading": "Collecting media: {count}",
+  "@playAlbumsLoading": {
+    "description": "Shown while the media to play are being collected: how many there are so far. Worded around the number to avoid plural forms.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern",
+        "example": "1200"
+      }
+    }
+  },
+  "playAlbumsNothing": "Nothing to play in these albums.",
+  "@playAlbumsNothing": {
+    "description": "Shown when the albums hold nothing of the chosen kind."
+  },
   "mediaDetailsFailed": "Could not load the details: {error}",
   "@mediaDetailsFailed": {
     "description": "Loading a photo's details failed.",

@@ -922,6 +922,40 @@ SearchResults wordSearchResults({
   );
 }
 
+/// An album a search found, with where it lies on the server.
+class FoundAlbum {
+  final String id;
+  final String title;
+  final String path;
+
+  const FoundAlbum({required this.id, required this.title, this.path = ''});
+
+  factory FoundAlbum.fromJson(Map<String, dynamic> json) => FoundAlbum(
+    id: json['id'].toString(),
+    title: json['title'] as String? ?? '',
+    path: json['filePath'] as String? ?? '',
+  );
+}
+
+/// One page of an album, as playing it needs it.
+class PlaylistPage {
+  final List<MediaItem> media;
+  final List<AlbumRef> subAlbums;
+
+  const PlaylistPage({this.media = const [], this.subAlbums = const []});
+
+  factory PlaylistPage.fromJson(Map<String, dynamic> json) => PlaylistPage(
+    media: [
+      for (final raw in json['media'] as List<dynamic>? ?? const [])
+        MediaItem.fromJson(raw as Map<String, dynamic>),
+    ],
+    subAlbums: [
+      for (final raw in json['subAlbums'] as List<dynamic>? ?? const [])
+        AlbumRef.fromJson(raw as Map<String, dynamic>),
+    ],
+  );
+}
+
 /// One geotagged photo pin, decoded from the server's GeoJSON FeatureCollection.
 class PlacesMarker {
   final String mediaId;

@@ -1108,7 +1108,7 @@ class PhotoviewClient {
   /// ceiling a server with a bounded search applies anyway. The words left
   /// over are checked here, so the server must send every album with the
   /// longest one, not just the first few.
-  static const _wordSearchCandidates = 1000;
+  static const maxAlbumCandidates = 1000;
 
   Future<SearchResults> _searchWords(
     String query,
@@ -1120,7 +1120,7 @@ class PhotoviewClient {
       'query': query,
       'word': mostSelectiveWord(words),
       'limitMedia': limitMedia,
-      'limitAlbums': _wordSearchCandidates,
+      'limitAlbums': maxAlbumCandidates,
     });
     return wordSearchResults(
       query: query,
@@ -1128,6 +1128,58 @@ class PhotoviewClient {
       data: data,
       limitAlbums: limitAlbums,
     );
+  }
+
+  /// Every album [search] would find for [query] without a limit, up to
+  /// [maxAlbumCandidates], each with its path. `truncated` when the server
+  /// stopped there and may know more.
+  Future<({List<FoundAlbum> albums, bool truncated})> albumsMatching(
+    String query,
+  ) async {
+    final words = filterWords(query);
+    if (words.isEmpty) return (albums: const <FoundAlbum>[], truncated: false);
+
+    final data = await _query(albumsMatchingQuery, {
+      // A single word goes out as typed, as [search] sends it.
+      'query': words.length > 1 ? mostSelectiveWord(words) : query,
+      'limitAlbums': maxAlbumCandidates,
+    });
+    final search = data['search'] as Map<String, dynamic>?;
+    final albums = [
+      for (final raw in search?['albums'] as List<dynamic>? ?? const [])
+        FoundAlbum.fromJson(raw as Map<String, dynamic>),
+    ];
+
+    return (
+      albums: [
+        for (final album in albums)
+          if (words.length == 1 ||
+              matchesAllWords(words, [album.title, album.path]))
+            album,
+      ],
+      truncated: albums.length >= maxAlbumCandidates,
+    );
+  }
+
+  /// One page of an album's media, oldest first, and its sub-albums.
+  Future<PlaylistPage> playlistPage({
+    required String albumId,
+    required int limit,
+    required int offset,
+  }) async {
+    final data = await _query(playlistAlbumQuery, {
+      'albumID': albumId,
+      'limit': limit,
+      'offset': offset,
+    });
+    final album = data['album'] as Map<String, dynamic>?;
+    if (album == null) {
+      throw const ApiException(
+        'Album not found',
+        problem: ApiProblem.albumNotFound,
+      );
+    }
+    return PlaylistPage.fromJson(album);
   }
 
   /// Children of each album in [albumIds], keyed by album id.
