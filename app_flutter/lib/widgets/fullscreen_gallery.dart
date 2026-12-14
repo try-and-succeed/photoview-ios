@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:chewie/chewie.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,12 +15,14 @@ import '../api/session.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/error_messages.dart';
 import '../screens/album_screen.dart';
+import '../state/album_playlist.dart';
 import '../state/auth.dart';
 import '../state/library.dart';
 import '../state/slideshow.dart';
 import 'gallery_tap_detector.dart';
 import 'media_details_sheet.dart';
 import 'photo_faces.dart';
+import 'slideshow_seconds.dart';
 
 /// Completes once the gallery is closed.
 Future<void> showFullscreenGallery(
@@ -29,6 +32,7 @@ Future<void> showFullscreenGallery(
   void Function(int index)? onIndexChanged,
   bool showFaces = false,
   bool showAlbumLink = false,
+  AlbumPlaylist? playlist,
 }) {
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -39,6 +43,7 @@ Future<void> showFullscreenGallery(
         onIndexChanged: onIndexChanged,
         showFaces: showFaces,
         showAlbumLink: showAlbumLink,
+        playlist: playlist,
       ),
     ),
   );
@@ -57,6 +62,11 @@ class FullscreenGallery extends ConsumerStatefulWidget {
   /// Only where the photos come from many albums, such as a person's page.
   final bool showAlbumLink;
 
+  /// Set when albums are played rather than looked through: the slideshow
+  /// starts by itself and shows videos too, each to its end, and [media] —
+  /// the playlist's own list — may still be growing.
+  final AlbumPlaylist? playlist;
+
   const FullscreenGallery({
     super.key,
     required this.media,
@@ -64,6 +74,7 @@ class FullscreenGallery extends ConsumerStatefulWidget {
     this.onIndexChanged,
     this.showFaces = false,
     this.showAlbumLink = false,
+    this.playlist,
   });
 
   @override
@@ -105,6 +116,16 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
 
   bool _playing = false;
 
+  /// The page whose video has ended or cannot be played, while it is shown.
+  int? _doneVideo;
+
+  /// What the slideshow's button last asked of the video on page [index], for
+  /// as long as that page is shown: pausing the one pauses the other.
+  final _videoOrder = ValueNotifier<({int index, bool play})?>(null);
+
+  /// Whether the slideshow reached the last item before the rest arrived.
+  bool _waitingForMore = false;
+
   /// Whether the faces found on the photos are framed and named. Kept while
   /// paging, so someone going through a set of photos to sort people out
   /// does not have to switch it on again on each one.
@@ -125,12 +146,42 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    final playlist = widget.playlist;
+    if (playlist == null) return;
+
+    playlist.addListener(_onPlaylistChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && !_playing && _canPlay) _toggleSlideshow();
+    });
+  }
+
+  void _onPlaylistChanged() {
+    if (!mounted) return;
+    setState(() {});
+
+    // What has arrived plays on; only that the rest is missing is said.
+    final error = widget.playlist?.error;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(describeError(error, AppLocalizations.of(context))),
+        ),
+      );
+    }
+    if (_waitingForMore) _turn();
+  }
+
+  @override
   void dispose() {
+    widget.playlist?.removeListener(_onPlaylistChanged);
     final wasPlaying = _playing;
     _slideshow?.cancel();
     if (wasPlaying) _keepScreenAwake(false);
 
     _controller.dispose();
+    _videoOrder.dispose();
     // Hidden controls also hid the system bars; the rest of the app expects
     // them back.
     if (!_controlsVisible) _showSystemBars(true);
@@ -142,26 +193,39 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
     _screenAwake(awake).catchError((_) {});
   }
 
-  /// The next photo after [from], wrapping around, or null when there is no
-  /// other photo to go to.
+  bool _inSlideshow(MediaItem item) =>
+      widget.playlist != null || item.type != MediaType.video;
+
+  /// The next item of the slideshow after [from], wrapping around, or null
+  /// when there is none — or none yet, while the playlist is still loading.
   ///
-  /// Videos are stepped over rather than shown for the interval: they play by
-  /// themselves, and cutting one off after five seconds is worse than leaving
-  /// it out of the slideshow.
-  int? _nextPhoto(int from) {
-    for (var step = 1; step <= widget.media.length; step++) {
-      final candidate = (from + step) % widget.media.length;
-      if (widget.media[candidate].type != MediaType.video) return candidate;
+  /// Outside a playlist, videos are stepped over rather than shown for the
+  /// interval: cutting one off after five seconds is worse than leaving it
+  /// out of the slideshow.
+  int? _nextInSlideshow(int from) {
+    final count = widget.media.length;
+    for (var step = 1; step <= count; step++) {
+      if (from + step >= count && (widget.playlist?.loading ?? false)) {
+        return null;
+      }
+      final candidate = (from + step) % count;
+      if (_inSlideshow(widget.media[candidate])) return candidate;
     }
     return null;
   }
 
-  bool get _canPlay => widget.media.any((m) => m.type != MediaType.video);
+  bool get _canPlay => widget.media.any(_inSlideshow);
 
   void _toggleSlideshow() {
+    // A video that has ended stays at its end; playing on would restart it.
+    if (_doneVideo != _index) {
+      _videoOrder.value = (index: _index, play: !_playing);
+    }
+
     if (_playing) {
       _slideshow?.cancel();
       _slideshow = null;
+      _waitingForMore = false;
       setState(() => _playing = false);
       _keepScreenAwake(false);
       return;
@@ -176,23 +240,65 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
 
   /// One picture at a time rather than a periodic timer: the interval is read
   /// again for each, so changing the setting mid-slideshow is felt at once.
+  ///
+  /// A video has no interval. It turns the page itself, once it has ended
+  /// (see [_onVideoDone]). Outside a playlist that is one the user swiped to.
   void _scheduleNext() {
-    _slideshow = Timer(_interval, () {
-      if (!mounted || !_playing) return;
-      _advance();
-      _scheduleNext();
-    });
+    _slideshow?.cancel();
+    _waitingForMore = false;
+    if (widget.media[_index].type == MediaType.video && _doneVideo != _index) {
+      return;
+    }
+    _slideshow = Timer(_interval, _turn);
   }
 
-  void _advance() {
-    final next = _nextPhoto(_index);
-    if (next == null) return;
+  void _turn() {
+    if (!mounted || !_playing) return;
 
-    _controller.animateToPage(
-      next,
-      duration: _pageTurn,
-      curve: Curves.easeInOut,
-    );
+    final next = _nextInSlideshow(_index);
+    if (next == null) {
+      _waitingForMore = widget.playlist?.loading ?? false;
+      return;
+    }
+    if (next == _index && widget.media[_index].type == MediaType.video) {
+      // Nothing but this one video, and it has been played.
+      _toggleSlideshow();
+      _setControlsVisible(true);
+      return;
+    }
+
+    // Brought up by a tap, perhaps over a video, where a second tap belongs
+    // to the player and does not put them away again.
+    if (widget.playlist != null) _setControlsVisible(false);
+
+    if (widget.playlist != null && (next - _index).abs() > 1) {
+      // Back to the start: gliding there would open every page in between,
+      // and start the videos on them.
+      _controller.jumpToPage(next);
+    } else {
+      _controller.animateToPage(
+        next,
+        duration: _pageTurn,
+        curve: Curves.easeInOut,
+      );
+    }
+    _scheduleNext();
+  }
+
+  /// The video on page [index] has ended, or [failed] to play. A failure
+  /// stays up for one interval, to be read.
+  void _onVideoDone(int index, {required bool failed}) {
+    if (!mounted || index != _index) return;
+    _doneVideo = index;
+    if (!_playing) return;
+    failed ? _scheduleNext() : _turn();
+  }
+
+  /// The page waits while the choice is open, rather than turn behind it.
+  Future<void> _chooseInterval() async {
+    _slideshow?.cancel();
+    await chooseSlideshowSeconds(context, ref);
+    if (mounted && _playing) _scheduleNext();
   }
 
   static void _showSystemBars(bool visible) {
@@ -219,11 +325,16 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
   /// the finger at any zoom.
   ///
   /// Taps come from [GalleryTapDetector], not from the photo view, which
-  /// loses them on a zoomed photo. A video page keeps its own taps.
+  /// loses them on a zoomed photo.
   void _onPhotoTap(Offset global) {
     final index = _index;
     final item = widget.media[index];
-    if (item.type == MediaType.video) return;
+    if (item.type == MediaType.video) {
+      // Its own controls come and go with the same tap. Ours only come, or
+      // a slideshow of videos could never be stopped.
+      _setControlsVisible(true);
+      return;
+    }
 
     final faces = _showFaces
         ? ref.read(mediaFacesProvider(item.id)).valueOrNull
@@ -331,9 +442,7 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
       final seconds = next.valueOrNull;
       if (seconds != null) _interval = Duration(seconds: seconds);
 
-      if (!_playing) return;
-      _slideshow?.cancel();
-      _scheduleNext();
+      if (_playing) _scheduleNext();
     });
 
     return Focus(
@@ -357,9 +466,16 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
             child: AppBar(
               backgroundColor: Colors.black38,
               foregroundColor: Colors.white,
-              title: Text(
-                '${_index + 1} / ${widget.media.length}',
-                style: const TextStyle(fontSize: 15),
+              titleSpacing: 0,
+              // Shrinks rather than losing its end: next to all the buttons,
+              // a narrow phone has little room for "1200 / 3400".
+              title: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  '${_index + 1} / ${widget.media.length}'
+                  '${widget.playlist?.loading ?? false ? ' …' : ''}',
+                  style: const TextStyle(fontSize: 15),
+                ),
               ),
               actions: [
                 if (_canPlay)
@@ -371,6 +487,15 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
                         ? AppLocalizations.of(context).slideshowStop
                         : AppLocalizations.of(context).slideshowStart,
                     onPressed: _toggleSlideshow,
+                  ),
+                // Only with a slideshow on: elsewhere it would mean nothing.
+                if (_playing || widget.playlist != null)
+                  IconButton(
+                    icon: const Icon(Icons.timer_outlined),
+                    tooltip: AppLocalizations.of(
+                      context,
+                    ).settingsSlideshowSeconds,
+                    onPressed: _chooseInterval,
                   ),
                 // Videos have no faces the server would have looked for.
                 if (widget.media[_index].type != MediaType.video)
@@ -416,6 +541,11 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
     backgroundDecoration: const BoxDecoration(color: Colors.black),
     onPageChanged: (index) {
       setState(() => _index = index);
+      _doneVideo = null;
+      _videoOrder.value = null;
+      // Every page gets its full time, also after a swipe: what was left of
+      // the last one's would turn it away at once, or cut a video off.
+      if (_playing) _scheduleNext();
       widget.onIndexChanged?.call(index);
     },
     builder: (context, index) {
@@ -423,7 +553,12 @@ class _FullscreenGalleryState extends ConsumerState<FullscreenGallery> {
 
       if (item.type == MediaType.video) {
         return PhotoViewGalleryPageOptions.customChild(
-          child: _VideoPage(mediaId: item.id),
+          child: _VideoPage(
+            mediaId: item.id,
+            index: index,
+            order: _videoOrder,
+            onDone: ({required failed}) => _onVideoDone(index, failed: failed),
+          ),
           minScale: PhotoViewComputedScale.contained,
           maxScale: PhotoViewComputedScale.contained,
         );
@@ -569,7 +704,20 @@ class _PhotoPage extends ConsumerWidget {
 class _VideoPage extends ConsumerStatefulWidget {
   final String mediaId;
 
-  const _VideoPage({required this.mediaId});
+  /// The video has played to its end, or cannot be played.
+  final void Function({required bool failed}) onDone;
+
+  final int index;
+
+  /// Pauses or resumes the video when it names this page's [index].
+  final ValueListenable<({int index, bool play})?> order;
+
+  const _VideoPage({
+    required this.mediaId,
+    required this.index,
+    required this.order,
+    required this.onDone,
+  });
 
   @override
   ConsumerState<_VideoPage> createState() => _VideoPageState();
@@ -579,6 +727,49 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
   VideoPlayerController? _videoController;
   ChewieController? _chewieController;
   String? _error;
+
+  bool _completed = false;
+  bool _failed = false;
+
+  /// What the slideshow wants of this video; null when it has not said.
+  bool? get _ordered {
+    final order = widget.order.value;
+    return order?.index == widget.index ? order?.play : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    widget.order.addListener(_onOrder);
+  }
+
+  void _onOrder() {
+    // Before the player is ready, [_setup] looks at the order itself.
+    if (_chewieController == null) return;
+    final play = _ordered;
+    if (play == null) return;
+    unawaited(play ? _videoController?.play() : _videoController?.pause());
+  }
+
+  void _onPlayerChanged() {
+    final value = _videoController?.value;
+    if (value == null) return;
+    if (value.hasError) _reportFailure();
+
+    final completed = value.isCompleted;
+    if (completed == _completed) return;
+    _completed = completed;
+    if (completed) widget.onDone(failed: false);
+  }
+
+  /// Once only, after the frame: some failures are found while building.
+  void _reportFailure() {
+    if (_failed) return;
+    _failed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onDone(failed: true);
+    });
+  }
 
   Future<void> _setup(Session session, String url) async {
     if (_videoController != null) return;
@@ -602,11 +793,12 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
 
       await controller.initialize();
       if (!mounted) return;
+      controller.addListener(_onPlayerChanged);
 
       setState(() {
         _chewieController = ChewieController(
           videoPlayerController: controller,
-          autoPlay: true,
+          autoPlay: _ordered ?? true,
           looping: false,
           aspectRatio: controller.value.aspectRatio,
         );
@@ -615,12 +807,15 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
       if (mounted) {
         final l10n = AppLocalizations.of(context);
         setState(() => _error = describeError(error, l10n));
+        _reportFailure();
       }
     }
   }
 
   @override
   void dispose() {
+    widget.order.removeListener(_onOrder);
+    _videoController?.removeListener(_onPlayerChanged);
     _chewieController?.dispose();
     _videoController?.dispose();
     super.dispose();
@@ -646,16 +841,20 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
 
     return details.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => Center(
-        child: Text(
-          describeError(error, AppLocalizations.of(context)),
-          style: const TextStyle(color: Colors.white70),
-          textAlign: TextAlign.center,
-        ),
-      ),
+      error: (error, _) {
+        _reportFailure();
+        return Center(
+          child: Text(
+            describeError(error, AppLocalizations.of(context)),
+            style: const TextStyle(color: Colors.white70),
+            textAlign: TextAlign.center,
+          ),
+        );
+      },
       data: (data) {
         final url = data.videoWebUrl;
         if (url == null || session == null) {
+          _reportFailure();
           return Center(
             child: Text(
               AppLocalizations.of(context).videoNoRendition,

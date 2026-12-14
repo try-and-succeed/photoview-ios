@@ -4,7 +4,7 @@ publish_to: 'none'
 # Name and build number of the app, for Android's versionName/versionCode and
 # iOS's CFBundleShortVersionString/CFBundleVersion. Raised with every change,
 # alongside an entry in ../CHANGELOG.md.
-version: 1.7.1+47
+version: 1.8.0+52
 
 environment:
   sdk: ^3.13.3
@@ -65,6 +65,9 @@ dev_dependencies:
   # Lets tests swap in a secure storage that fails, to check that saved
   # sign-ins are not erased when the keystore misbehaves.
   flutter_secure_storage_platform_interface: ^2.1.0
+
+  # Lets tests swap in a video player that plays and ends on demand.
+  video_player_platform_interface: ^6.9.0
 
 flutter:
   uses-material-design: true

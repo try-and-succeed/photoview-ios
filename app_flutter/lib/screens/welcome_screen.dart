@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/client.dart';
@@ -44,13 +45,19 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     super.dispose();
   }
 
-  Future<void> _login() => ref
-      .read(authProvider.notifier)
-      .login(
-        instance: _instance.text,
-        username: _username.text,
-        password: _password.text,
-      );
+  Future<void> _login() async {
+    await ref
+        .read(authProvider.notifier)
+        .login(
+          instance: _instance.text,
+          username: _username.text,
+          password: _password.text,
+        );
+
+    // Only now, with the server having accepted them, are the details worth
+    // offering to the password manager. See the AutofillGroup in [build].
+    TextInput.finishAutofillContext();
+  }
 
   Future<void> _connect() async {
     if (_connecting) return;
@@ -69,6 +76,16 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
+  }
+
+  /// Leaves the form for the list, dropping what was typed from the password
+  /// manager's view: nothing here was accepted by a server.
+  void _backToSavedServers() {
+    TextInput.finishAutofillContext(shouldSave: false);
+    setState(() {
+      _addingServer = false;
+      _error = null;
+    });
   }
 
   /// Puts a signed-out server back into the form, so only the password is
@@ -274,7 +291,30 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       label: Text(l10n.welcomeAnotherServer),
                     ),
                   ] else
-                    ..._formFields(context, canGoBack: servers.isNotEmpty),
+                    // One group, so the password manager saves and fills user
+                    // name and password together. The app itself never keeps
+                    // the password; this hands it to whatever the user trusts
+                    // with it.
+                    //
+                    // A sign-in the server accepted saves explicitly in
+                    // [_login]. Going back to the list drops what was typed
+                    // instead, in [_backToSavedServers], so a rejected or half
+                    // typed password is never offered for keeping.
+                    //
+                    // Not "cancel on dispose": a successful sign-in disposes
+                    // the form at once, and that cancel reached Android while
+                    // Samsung Pass was already showing its save dialog. The
+                    // default commit is harmless in both cases: after a
+                    // save or a drop there is nothing left to commit.
+                    AutofillGroup(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: _formFields(
+                          context,
+                          canGoBack: servers.isNotEmpty,
+                        ),
+                      ),
+                    ),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
                     Text(
@@ -327,6 +367,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         border: OutlineInputBorder(),
       ),
       autocorrect: false,
+      autofillHints: const [AutofillHints.username],
       textInputAction: TextInputAction.next,
       onSubmitted: (_) => _passwordFocus.requestFocus(),
     ),
@@ -354,12 +395,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (canGoBack) ...[
       const SizedBox(height: 8),
       TextButton(
-        onPressed: _connecting
-            ? null
-            : () => setState(() {
-                _addingServer = false;
-                _error = null;
-              }),
+        onPressed: _connecting ? null : _backToSavedServers,
         child: Text(l10n.welcomeBackToSavedServers),
       ),
     ],

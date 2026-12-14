@@ -365,7 +365,7 @@ class MediaListRow extends StatelessWidget {
   }
 }
 
-/// Switches every list of photos between tiles and file names.
+/// Switches every list of photos and albums between tiles and names.
 ///
 /// Shows what a tap switches to, as the app's other toggles do.
 class MediaLayoutButton extends ConsumerWidget {

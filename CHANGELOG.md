@@ -7,6 +7,42 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.8.0 (52) — 2026-12-14
+
+### Added
+
+- **All albums a search finds can be played in one go.** "Play all" next to
+  the albums in the search results shows everything in them and in their
+  sub-albums full screen: album by album, oldest first, or shuffled, and
+  photos, videos or both. Videos play to their end before it goes on. Every
+  album the search finds is included, also those the search limit keeps off
+  the screen. In album order it starts at once and loads the rest while
+  playing; shuffled, it collects everything first.
+- **The time per picture can be changed during a slideshow**, with the clock
+  in the bar at the top. It applies at once and is the same setting as in
+  Settings.
+- **The password manager can remember the sign-in.** User name and password
+  are marked for Android's autofill, so Google's password manager or any
+  other one offers to save them once the server has accepted them, and fills
+  them in with a tap the next time a password is asked for. The app itself
+  still keeps only the token, never the password. A password the server
+  rejected is not offered for saving. The form no longer tells the password
+  manager to drop the sign-in as it closes after a successful one, which
+  reached Samsung Pass while its save dialog was already showing.
+
+### Changed
+
+- **Pausing a slideshow also pauses the video on screen**, and going on
+  lets it play on.
+- **A swipe during a slideshow gives the new picture its full time.** It
+  used to get only what was left of the last one's. A video swiped to plays
+  to its end.
+- **The list view now covers albums too.** The switch between tiles and
+  list changed only the photos, so the upper levels of a library, which
+  hold nothing but albums, stayed tiles. Albums now follow the same switch:
+  one row each, with a small cover, the whole title and an arrow. The album
+  overview has the switch as well.
+
 ## 1.7.1 (47) — 2026-12-08
 
 ### Fixed

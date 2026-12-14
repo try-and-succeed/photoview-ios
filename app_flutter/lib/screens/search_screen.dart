@@ -11,6 +11,7 @@ import '../widgets/scrollable_view.dart';
 import '../widgets/album_grid.dart';
 import '../widgets/async_states.dart';
 import '../widgets/media_grid.dart';
+import '../widgets/play_albums.dart';
 import '../widgets/search_results.dart';
 
 void showPhotoviewSearch(BuildContext context) {
@@ -182,6 +183,7 @@ class _Results extends ConsumerWidget {
                   AppLocalizations.of(context).navAlbums,
                   count: data.albums.length,
                   atCeiling: albums.atCeiling,
+                  action: PlayAlbumsButton(query: query),
                 ),
               ),
               if (albums.layout == SearchResultLayout.grid)
@@ -289,10 +291,14 @@ class _SectionTitle extends StatelessWidget {
 
   final bool atCeiling;
 
+  /// What can be done with the whole section, at the end of the line.
+  final Widget? action;
+
   const _SectionTitle(
     this.title, {
     required this.count,
     this.atCeiling = false,
+    this.action,
   });
 
   @override
@@ -302,7 +308,12 @@ class _SectionTitle extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Text(label, style: theme.textTheme.titleSmall),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: theme.textTheme.titleSmall)),
+          ?action,
+        ],
+      ),
     );
   }
 }

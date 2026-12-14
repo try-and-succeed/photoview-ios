@@ -31,6 +31,21 @@ class _SlowStore extends SessionStore {
   }
 }
 
+/// Accepts the password `right` and nothing else, without a server.
+class _PasswordCheckingAuth extends AuthNotifier {
+  @override
+  Future<Session?> build() async => null;
+
+  @override
+  Future<void> login({
+    required String instance,
+    required String username,
+    required String password,
+  }) async {
+    if (password != 'right') throw Exception('wrong password');
+  }
+}
+
 Future<void> _pumpWelcome(WidgetTester tester, SessionStore store) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -108,6 +123,86 @@ void main() {
     expect(values, contains('http://a'));
     expect(values, contains('admin'));
     expect(find.text('Password'), findsOneWidget);
+  });
+
+  group('password manager', () {
+    /// What the form told the platform's autofill so far: `true` for "save
+    /// these", `false` for "drop them".
+    List<bool> finished(WidgetTester tester) => [
+      for (final call in tester.testTextInput.log)
+        if (call.method == 'TextInput.finishAutofillContext')
+          call.arguments as bool,
+    ];
+
+    Future<void> pumpForm(WidgetTester tester, SessionStore store) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sessionStoreProvider.overrideWithValue(store),
+            authProvider.overrideWith(_PasswordCheckingAuth.new),
+          ],
+          child: localizedApp(home: const WelcomeScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> signIn(WidgetTester tester, String password) async {
+      await tester.enterText(find.byType(TextField).at(0), 'http://a');
+      await tester.enterText(find.byType(TextField).at(1), 'admin');
+      await tester.enterText(find.byType(TextField).at(2), password);
+      await tester.ensureVisible(find.text('Connect'));
+      await tester.tap(find.text('Connect'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('user name and password are filled as one', (tester) async {
+      await pumpForm(tester, SessionStore());
+
+      // No cancel when the form goes away: a successful sign-in disposes it
+      // while the password manager is showing its save dialog.
+      final group = tester.widget<AutofillGroup>(find.byType(AutofillGroup));
+      expect(group.onDisposeAction, AutofillContextAction.commit);
+
+      final fields = find.descendant(
+        of: find.byType(AutofillGroup),
+        matching: find.byType(TextField),
+      );
+      final hints = tester
+          .widgetList<TextField>(fields)
+          .map((f) => f.autofillHints)
+          .toList();
+      expect(hints, contains(const [AutofillHints.username]));
+      expect(hints, contains(const [AutofillHints.password]));
+    });
+
+    testWidgets('an accepted sign-in is offered for saving', (tester) async {
+      await pumpForm(tester, SessionStore());
+      await signIn(tester, 'right');
+
+      expect(finished(tester), [true]);
+    });
+
+    testWidgets('a rejected password is not offered for saving', (
+      tester,
+    ) async {
+      final store = SessionStore();
+      await store.remember(_server('a', token: 't'));
+      await pumpForm(tester, store);
+
+      await tester.tap(find.text('Another server'));
+      await tester.pumpAndSettle();
+      await signIn(tester, 'wrong');
+
+      expect(finished(tester), isEmpty);
+
+      // Going back drops it before the form goes away. The form's own commit
+      // that follows finds nothing left to save.
+      await tester.ensureVisible(find.text('Back to saved servers'));
+      await tester.tap(find.text('Back to saved servers'));
+      await tester.pumpAndSettle();
+      expect(finished(tester).first, isFalse);
+    });
   });
 
   testWidgets('a server with a token is opened rather than prefilled', (

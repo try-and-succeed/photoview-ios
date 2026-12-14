@@ -704,6 +704,41 @@ $_albumItemFragment
 $_mediaItemFragment
 ''';
 
+/// Every album a search finds, with its path on the server, for playing them.
+/// No covers: hundreds of them would be looked up and never shown.
+const albumsMatchingQuery = r'''
+query albumsMatching($query: String!, $limitAlbums: Int!) {
+  search(query: $query, limitMedia: 1, limitAlbums: $limitAlbums) {
+    albums {
+      id
+      title
+      filePath
+    }
+  }
+}
+''';
+
+/// One page of an album for playing it, oldest first, with its sub-albums.
+const playlistAlbumQuery =
+    '''
+query playlistAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!) {
+  album(id: \$albumID) {
+    id
+    media(
+      order: {order_by: "date_shot"}
+      paginate: {limit: \$limit, offset: \$offset}
+    ) {
+      ...MediaItem
+    }
+    subAlbums {
+      id
+      title
+    }
+  }
+}
+$_mediaItemFragment
+''';
+
 /// Children of many albums in one round trip.
 ///
 /// `Album` has no `children` field of its own — verified against a live

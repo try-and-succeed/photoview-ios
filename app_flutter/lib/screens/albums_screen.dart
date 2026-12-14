@@ -9,6 +9,7 @@ import '../widgets/scrollable_view.dart';
 import '../widgets/album_grid.dart';
 import '../widgets/album_scan.dart';
 import '../widgets/async_states.dart';
+import '../widgets/media_grid.dart';
 import 'album_tree_screen.dart';
 import 'search_screen.dart';
 
@@ -55,6 +56,9 @@ class AlbumsScreen extends ConsumerWidget {
               floating: true,
               snap: true,
               actions: [
+                // The albums follow the same choice as the photos, so the top
+                // level, which holds nothing else, needs the switch too.
+                const MediaLayoutButton(),
                 // Absent unless the server can answer for a whole level at
                 // once. Walking album by album still works either way, so an
                 // older server loses the shortcut, not the navigation.
