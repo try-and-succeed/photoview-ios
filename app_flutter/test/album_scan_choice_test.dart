@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:photoview/api/capabilities.dart';
 import 'package:photoview/api/client.dart';
+import 'package:photoview/api/media_order.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
 import 'package:photoview/screens/album_screen.dart';
@@ -36,6 +37,7 @@ class _ScanClient extends PhotoviewClient {
     required String albumId,
     required int limit,
     required int offset,
+    MediaOrder order = MediaOrder.dateShotAscending,
   }) async => const AlbumPage(title: '2026', media: [], subAlbums: []);
 
   @override

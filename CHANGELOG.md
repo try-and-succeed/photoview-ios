@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.9.0 (53) — 2026-12-18
+## 1.9.0 (54) — 2026-12-18
 
 ### Added
 
@@ -18,6 +18,15 @@ shows the running version under Settings › Info.
   "Ärzte" among the A's. Until now the top level came in the database's
   order of the titles, which could put capitals first and umlauts last, and
   the sub-albums in no particular order at all.
+- **The photos inside an album can be ordered** by when they were taken,
+  oldest or newest first, or by file name, A–Z or Z–A: Settings › Order of
+  photos in an album, kept on the device. Oldest first is the default.
+  The server sorts, page by page, so a long album stays in order as it loads
+  further; file names follow the server database's rules for text. Until now
+  the album asked for no order at all, so the server could hand the pages
+  back in a different order each time, and a photo could turn up twice or
+  not at all. A photo that comes again across the edge of a page now shows
+  only once.
 
 ## 1.8.0 (52) — 2026-12-14
 

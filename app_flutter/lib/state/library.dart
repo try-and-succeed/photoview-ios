@@ -4,6 +4,7 @@ import '../api/capabilities.dart';
 import '../api/models.dart';
 import 'auth.dart';
 import 'capabilities.dart';
+import 'media_order.dart';
 import 'stale_response_guard.dart';
 import 'people_order.dart' show faceGroupIsNamed, unnamedFewestFirstProvider;
 import 'search_limit.dart';
@@ -445,13 +446,27 @@ class AlbumData {
 
 class AlbumNotifier extends FamilyAsyncNotifier<AlbumData, String>
     with StaleResponseGuard {
+  /// The order the pages loaded so far were asked for in. Every later page
+  /// has to use it too; a new choice rebuilds the album from the first page.
+  var _order = MediaOrder.dateShotAscending;
+
   @override
   Future<AlbumData> build(String albumId) async {
     beginGeneration(ref);
 
-    final page = await ref.guarded(
-      (c) => c.album(albumId: albumId, limit: _albumPageSize, offset: 0),
-    );
+    // Watched here and awaited inside the callback, as in the search: an
+    // await before `ref.guarded` would put its watch after the gap.
+    final order = ref.watch(mediaOrderProvider.future);
+
+    final page = await ref.guarded((c) async {
+      _order = await order;
+      return c.album(
+        albumId: albumId,
+        limit: _albumPageSize,
+        offset: 0,
+        order: _order,
+      );
+    });
 
     return AlbumData(
       title: page.title,
@@ -474,13 +489,21 @@ class AlbumNotifier extends FamilyAsyncNotifier<AlbumData, String>
           albumId: arg,
           limit: _albumPageSize,
           offset: current.media.length,
+          order: _order,
         ),
       );
 
       if (movedOn(generation)) return;
+      // Two photos with the same date can swap places between two requests,
+      // and one of them then comes again across the page edge.
+      final seen = {for (final item in current.media) item.id};
       state = AsyncData(
         current.copyWith(
-          media: [...current.media, ...page.media],
+          media: [
+            ...current.media,
+            for (final item in page.media)
+              if (seen.add(item.id)) item,
+          ],
           hasMore: page.media.length >= _albumPageSize,
           loadingMore: false,
         ),

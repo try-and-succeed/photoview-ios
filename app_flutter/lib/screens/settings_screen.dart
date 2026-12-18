@@ -13,6 +13,7 @@ import '../state/app_language.dart';
 import '../state/app_version.dart';
 import '../state/auth.dart';
 import '../state/capabilities.dart';
+import '../state/media_order.dart';
 import '../state/people_order.dart';
 import '../state/slideshow.dart';
 import '../sync/sync_folders.dart';
@@ -98,6 +99,7 @@ class SettingsScreen extends ConsumerWidget {
           const _LanguageTile(),
           const _SlideshowTile(),
           const _AlbumOrderTile(),
+          const _MediaOrderTile(),
           const _PeopleOrderTile(),
           const Divider(),
           _SectionHeader(l10n.settingsSectionSecurity),
@@ -236,6 +238,79 @@ class _AlbumOrderTile extends ConsumerWidget {
     return ListTile(
       leading: const Icon(Icons.photo_album_outlined),
       title: Text(l10n.settingsAlbumOrder),
+      subtitle: Text(_label(l10n, order)),
+      onTap: () => _choose(context, ref),
+    );
+  }
+}
+
+/// In what order the photos and videos inside an album are shown.
+class _MediaOrderTile extends ConsumerWidget {
+  const _MediaOrderTile();
+
+  static String _label(AppLocalizations l10n, MediaOrder order) =>
+      switch (order) {
+        MediaOrder.dateShotAscending => l10n.settingsMediaOrderOldestFirst,
+        MediaOrder.dateShotDescending => l10n.settingsMediaOrderNewestFirst,
+        MediaOrder.titleAscending => l10n.settingsMediaOrderNameAscending,
+        MediaOrder.titleDescending => l10n.settingsMediaOrderNameDescending,
+      };
+
+  Future<void> _choose(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final current = ref.read(mediaOrderProvider).valueOrNull;
+
+    final picked = await showDialog<MediaOrder>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(l10n.settingsMediaOrder),
+        children: [
+          for (final order in MediaOrder.values)
+            ChoiceOption(
+              label: _label(l10n, order),
+              selected: order == current,
+              onTap: () => Navigator.of(context).pop(order),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(end: 16, top: 8),
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.actionCancel),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (picked == null) return;
+    try {
+      await ref.read(mediaOrderProvider.notifier).choose(picked);
+    } catch (error) {
+      if (!context.mounted) return;
+      // The people's message only says the setting could not be saved.
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            l10n.settingsPeopleOrderNotSaved(describeError(error, l10n)),
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final order =
+        ref.watch(mediaOrderProvider).valueOrNull ??
+        MediaOrder.dateShotAscending;
+
+    return ListTile(
+      leading: const Icon(Icons.photo_library_outlined),
+      title: Text(l10n.settingsMediaOrder),
       subtitle: Text(_label(l10n, order)),
       onTap: () => _choose(context, ref),
     );

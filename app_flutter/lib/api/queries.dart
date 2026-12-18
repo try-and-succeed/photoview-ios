@@ -99,11 +99,11 @@ query albumParent($albumID: ID!) {
 
 const singleAlbumQuery =
     '''
-query albumViewSingleAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!) {
+query albumViewSingleAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!, \$order: Ordering) {
   album(id: \$albumID) {
     id
     title
-    media(paginate: {limit: \$limit, offset: \$offset}) {
+    media(order: \$order, paginate: {limit: \$limit, offset: \$offset}) {
       ...MediaItem
     }
     subAlbums {

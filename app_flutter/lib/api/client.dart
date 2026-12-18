@@ -8,6 +8,7 @@ import 'package:graphql/client.dart';
 import '../util/word_filter.dart';
 
 import 'capabilities.dart';
+import 'media_order.dart';
 import 'models.dart';
 import 'queries.dart';
 import 'session.dart';
@@ -685,15 +686,21 @@ class PhotoviewClient {
     );
   }
 
+  /// One page of an album's media in [order], with its sub-albums.
+  ///
+  /// Every page of one album has to be asked for in the same order, or the
+  /// pages do not fit together.
   Future<AlbumPage> album({
     required String albumId,
     required int limit,
     required int offset,
+    MediaOrder order = MediaOrder.dateShotAscending,
   }) async {
     final data = await _query(singleAlbumQuery, {
       'albumID': albumId,
       'limit': limit,
       'offset': offset,
+      'order': order.argument,
     });
 
     final album = data['album'] as Map<String, dynamic>?;
