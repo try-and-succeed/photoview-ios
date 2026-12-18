@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import 'wall_clock.dart';
 
 class ExifRow {
   final String label;
@@ -111,10 +112,12 @@ String formatExposure(double value) {
   return '1/${(1 / value).round()}';
 }
 
+/// When a photo was taken, as the camera's clock read it — not moved into the
+/// device's zone, see [parseWallClock].
 String formatTimestamp(String raw) {
-  final parsed = DateTime.tryParse(raw);
+  final parsed = parseWallClock(raw);
   if (parsed == null) return raw;
-  return DateFormat.yMMMd().add_Hm().format(parsed.toLocal());
+  return DateFormat.yMMMd().add_Hm().format(parsed);
 }
 
 String formatDay(DateTime day) => DateFormat.yMMMd().format(day);

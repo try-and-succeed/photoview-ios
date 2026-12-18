@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.9.0 (54) — 2026-12-18
+## 1.9.0 (55) — 2026-12-18
 
 ### Added
 
@@ -27,6 +27,16 @@ shows the running version under Settings › Info.
   back in a different order each time, and a photo could turn up twice or
   not at all. A photo that comes again across the edge of a page now shows
   only once.
+
+### Fixed
+
+- **Photos keep the time and day they were taken.** The server stores when a
+  photo was taken as the camera's clock reading, labelled UTC. The app moved
+  that into the phone's time zone as if it were an instant, so photos showed
+  an hour or two late, and one from late evening under the next day in
+  Photos. The timeline and the date in the EXIF panel now show the camera's
+  clock. Going to a day cuts it at the server's midnight, so the last hours of
+  that day are no longer left out.
 
 ## 1.8.0 (52) — 2026-12-14
 

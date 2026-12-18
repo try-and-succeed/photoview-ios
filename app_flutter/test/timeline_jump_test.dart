@@ -63,20 +63,32 @@ void main() {
       // day itself would start the timeline on the day before.
       expect(
         timelineBoundFor(DateTime(2024, 3, 12)),
-        DateTime(2024, 3, 13),
+        DateTime.utc(2024, 3, 13),
       );
     });
 
     test('drops a time of day, so a day means the whole day', () {
       expect(
         timelineBoundFor(DateTime(2024, 3, 12, 22, 45)),
-        DateTime(2024, 3, 13),
+        DateTime.utc(2024, 3, 13),
       );
     });
 
+    test('is midnight on the camera clock, not in the device zone', () {
+      // The server stores the camera's clock labelled UTC, so its days end at
+      // 00:00Z. Midnight in Berlin would be 23:00Z, an hour short, and the
+      // photos from the last hour of the chosen day would be left out.
+      final bound = timelineBoundFor(DateTime(2024, 7, 12))!;
+      expect(bound.isUtc, isTrue);
+      expect(bound.toIso8601String(), '2024-07-13T00:00:00.000Z');
+    });
+
     test('crosses the end of a month and a year', () {
-      expect(timelineBoundFor(DateTime(2024, 2, 29)), DateTime(2024, 3, 1));
-      expect(timelineBoundFor(DateTime(2023, 12, 31)), DateTime(2024, 1, 1));
+      expect(timelineBoundFor(DateTime(2024, 2, 29)), DateTime.utc(2024, 3, 1));
+      expect(
+        timelineBoundFor(DateTime(2023, 12, 31)),
+        DateTime.utc(2024, 1, 1),
+      );
     });
 
     test('no day means no bound: the newest media', () {
@@ -110,7 +122,7 @@ void main() {
       await container.read(timelineProvider.future);
 
       expect(client.asked, hasLength(2));
-      expect(client.asked.last.fromDate, DateTime(2024, 3, 13));
+      expect(client.asked.last.fromDate, DateTime.utc(2024, 3, 13));
       expect(
         client.asked.last.offset,
         0,
@@ -134,7 +146,7 @@ void main() {
 
       await container.read(timelineProvider.notifier).loadMore();
 
-      expect(client.asked.last.fromDate, DateTime(2024, 3, 13));
+      expect(client.asked.last.fromDate, DateTime.utc(2024, 3, 13));
     });
 
     test('goes back to the newest when the day is cleared', () async {

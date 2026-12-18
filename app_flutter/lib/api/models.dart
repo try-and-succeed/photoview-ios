@@ -1,3 +1,4 @@
+import '../util/wall_clock.dart';
 import '../util/word_filter.dart';
 
 enum MediaType { photo, video }
@@ -112,7 +113,8 @@ class TimelineMedia {
     final album = json['album'] as Map<String, dynamic>? ?? const {};
     return TimelineMedia(
       media: MediaItem.fromJson(json),
-      date: DateTime.parse(json['date'] as String).toLocal(),
+      // The camera's clock, not an instant: see parseWallClock.
+      date: parseWallClock(json['date'] as String) ?? DateTime(0),
       albumId: album['id']?.toString() ?? '',
       albumTitle: album['title'] as String? ?? '',
     );

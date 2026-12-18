@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/models.dart';
+import '../util/wall_clock.dart';
 import 'auth.dart';
 import 'stale_response_guard.dart';
 
@@ -13,14 +14,16 @@ const _pageSize = 200;
 /// offset into the old list means nothing in the new one.
 final timelineFromDayProvider = StateProvider<DateTime?>((ref) => null);
 
-/// The instant handed to the server for [day].
+/// The bound handed to the server for [day].
 ///
 /// The filter is `date_shot < fromDate`, so the bound is the start of the day
 /// after: anything else would cut the chosen day in half and start with the
-/// day before it.
+/// day before it. In the server's form of a wall-clock time (see
+/// [wallClockForServer]): midnight of the device's zone would cut the day an
+/// hour or two off where the server's days end.
 DateTime? timelineBoundFor(DateTime? day) => day == null
     ? null
-    : DateTime(day.year, day.month, day.day).add(const Duration(days: 1));
+    : wallClockForServer(DateTime(day.year, day.month, day.day + 1));
 
 
 class TimelineData {

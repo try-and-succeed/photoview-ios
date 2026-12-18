@@ -634,9 +634,11 @@ class PhotoviewClient {
   /// The timeline, newest first.
   ///
   /// [fromDate] starts it further back: the server returns only media older
-  /// than that instant. It is sent in UTC with a `Z`, because the server parses
+  /// than that. It is sent in UTC with a `Z`, because the server parses
   /// RFC 3339 and Dart writes a local `DateTime` without any offset at all —
-  /// which would either fail to parse or be read as a time it is not.
+  /// which would either fail to parse or be read as a time it is not. The
+  /// stored dates are camera clock readings labelled UTC, so a bound meant as
+  /// a clock reading has to come labelled the same way (`wallClockForServer`).
   Future<List<TimelineMedia>> timeline({
     required int limit,
     required int offset,
