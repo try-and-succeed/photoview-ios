@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/capabilities.dart';
 import '../l10n/app_localizations.dart';
+import '../state/album_order.dart';
 import '../state/capabilities.dart';
 import '../state/library.dart';
 import '../widgets/scrollable_view.dart';
@@ -19,6 +20,10 @@ class AlbumsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final albums = ref.watch(myAlbumsProvider);
+    // The default while the stored choice is read, which is quick: waiting
+    // for it would hold up the list for a preference.
+    final order =
+        ref.watch(albumOrderProvider).valueOrNull ?? AlbumOrder.titleAscending;
 
     // Gated on the query alone, not on the `showAlbumTree` preference. That
     // preference is a separate capability, so asking for it in the same
@@ -120,7 +125,7 @@ class AlbumsScreen extends ConsumerWidget {
                 else
                   SliverPadding(
                     padding: const EdgeInsets.all(16),
-                    sliver: AlbumSliverGrid(albums: data),
+                    sliver: AlbumSliverGrid(albums: orderedAlbums(data, order)),
                   ),
               ],
             ),

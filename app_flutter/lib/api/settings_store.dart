@@ -29,6 +29,9 @@ class SettingsStore {
   /// How named people are ordered, likewise a display preference.
   static const _peopleOrderKey = 'people-order';
 
+  /// How albums are ordered, likewise a display preference.
+  static const _albumOrderKey = 'album-order';
+
   /// Tiles or a list of file names, likewise a display preference.
   static const _mediaLayoutKey = 'media-layout';
 
@@ -90,6 +93,21 @@ class SettingsStore {
   Future<void> setPeopleOrder(String? order) => order == null
       ? _storage.delete(key: _peopleOrderKey)
       : _storage.write(key: _peopleOrderKey, value: order);
+
+  /// How albums are ordered, as the name of the chosen option; null means the
+  /// app's default. Unreadable storage reads as null, which costs nothing but
+  /// the default order.
+  Future<String?> albumOrder() async {
+    try {
+      return await _storage.read(key: _albumOrderKey);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setAlbumOrder(String? order) => order == null
+      ? _storage.delete(key: _albumOrderKey)
+      : _storage.write(key: _albumOrderKey, value: order);
 
   /// Whether photos are shown as tiles or as a list with their file names,
   /// as the name of the chosen option; null means tiles. Unreadable storage

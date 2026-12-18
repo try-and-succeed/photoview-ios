@@ -21,6 +21,18 @@
       }
     }
   },
+  "settingsAlbumOrder": "Order of albums",
+  "@settingsAlbumOrder": {
+    "description": "Setting: in what order albums and sub-albums are listed."
+  },
+  "settingsAlbumOrderAscending": "A–Z",
+  "@settingsAlbumOrderAscending": {
+    "description": "Album ordering option: by title, A to Z."
+  },
+  "settingsAlbumOrderDescending": "Z–A",
+  "@settingsAlbumOrderDescending": {
+    "description": "Album ordering option: by title, Z to A."
+  },
   "settingsPeopleOrder": "Order of named people",
   "@settingsPeopleOrder": {
     "description": "Setting: in what order the people who have a name are listed."

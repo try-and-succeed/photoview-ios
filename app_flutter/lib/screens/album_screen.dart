@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/capabilities.dart';
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import '../state/album_order.dart';
 import '../state/capabilities.dart';
 import '../state/library.dart';
 import '../widgets/scrollable_view.dart';
@@ -275,7 +276,13 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                     if (data.subAlbums.isNotEmpty)
                       SliverPadding(
                         padding: const EdgeInsets.all(16),
-                        sliver: AlbumSliverGrid(albums: data.subAlbums),
+                        sliver: AlbumSliverGrid(
+                          albums: orderedAlbums(
+                            data.subAlbums,
+                            ref.watch(albumOrderProvider).valueOrNull ??
+                                AlbumOrder.titleAscending,
+                          ),
+                        ),
                       ),
                     SliverPadding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),

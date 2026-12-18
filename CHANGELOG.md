@@ -7,6 +7,18 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.9.0 (53) — 2026-12-18
+
+### Added
+
+- **Albums can be shown A–Z or Z–A.** Settings › Order of albums applies to
+  the album list and to the sub-albums inside an album, and is kept on the
+  device. The app sorts them itself: case and accents do not matter, and
+  numbers count by value, so "Holiday 2" comes before "Holiday 10" and
+  "Ärzte" among the A's. Until now the top level came in the database's
+  order of the titles, which could put capitals first and umlauts last, and
+  the sub-albums in no particular order at all.
+
 ## 1.8.0 (52) — 2026-12-14
 
 ### Added
