@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Gezicht weggelaten",
   "mergeUnlabeledNotFlagged": "Samengevoegd, maar niet aan de controlelijst toegevoegd: {error}",
   "mergeUnlabeledName": "Benoemen…",
-  "mergeUnlabeledMergedAs": "Samengevoegd als {name}"
+  "mergeUnlabeledMergedAs": "Samengevoegd als {name}",
+  "albumMetadataRefresh": "Datum en EXIF-gegevens opnieuw inlezen",
+  "albumMetadataRefreshHint": "Een scan leest datum en EXIF-gegevens alleen uit nieuwe bestanden. Hier kunnen ze opnieuw worden ingelezen voor de bestanden van dit album, bijvoorbeeld nadat de datum van een bestand is gewijzigd. Subalbums worden niet meegenomen.",
+  "albumMetadataRefreshStart": "Opnieuw inlezen",
+  "albumMetadataRefreshRunning": "Metadata lezen…",
+  "albumMetadataRefreshDone": "{refreshed} media bijgewerkt",
+  "albumMetadataRefreshDoneWithFailures": "{refreshed} media bijgewerkt, {failed} konden niet worden gelezen",
+  "albumMetadataRefreshFailed": "Inlezen van metadata mislukt: {error}"
 }

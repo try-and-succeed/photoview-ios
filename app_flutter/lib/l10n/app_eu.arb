@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Kanpoan utzitako aurpegia",
   "mergeUnlabeledNotFlagged": "Bateratuta, baina ez da berrikusteko zerrendara gehitu: {error}",
   "mergeUnlabeledName": "Izena eman…",
-  "mergeUnlabeledMergedAs": "{name} gisa bateratuta"
+  "mergeUnlabeledMergedAs": "{name} gisa bateratuta",
+  "albumMetadataRefresh": "Irakurri berriro data eta EXIF datuak",
+  "albumMetadataRefreshHint": "Eskaneatzeak fitxategi berrietatik bakarrik irakurtzen ditu data eta EXIF datuak. Hemen album honetako fitxategietarako irakur daitezke berriro, adibidez fitxategi baten data aldatu ondoren. Azpialbumak ez daude barne.",
+  "albumMetadataRefreshStart": "Irakurri berriro",
+  "albumMetadataRefreshRunning": "Metadatuak irakurtzen…",
+  "albumMetadataRefreshDone": "Eguneratutako elementuak: {refreshed}",
+  "albumMetadataRefreshDoneWithFailures": "Eguneratutako elementuak: {refreshed}; irakurri ezin izan direnak: {failed}",
+  "albumMetadataRefreshFailed": "Ezin izan dira metadatuak irakurri: {error}"
 }

@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Ansigt udeladt",
   "mergeUnlabeledNotFlagged": "Samlet, men ikke føjet til gennemsynslisten: {error}",
   "mergeUnlabeledName": "Navngiv…",
-  "mergeUnlabeledMergedAs": "Samlet som {name}"
+  "mergeUnlabeledMergedAs": "Samlet som {name}",
+  "albumMetadataRefresh": "Indlæs dato og EXIF-data igen",
+  "albumMetadataRefreshHint": "En scanning læser dato og EXIF-data kun fra nye filer. Her kan de indlæses igen for filerne i dette album, f.eks. efter at datoen på en fil er ændret. Underalbum er ikke med.",
+  "albumMetadataRefreshStart": "Indlæs igen",
+  "albumMetadataRefreshRunning": "Læser metadata…",
+  "albumMetadataRefreshDone": "{refreshed} medier opdateret",
+  "albumMetadataRefreshDoneWithFailures": "{refreshed} medier opdateret, {failed} kunne ikke læses",
+  "albumMetadataRefreshFailed": "Indlæsning af metadata mislykkedes: {error}"
 }

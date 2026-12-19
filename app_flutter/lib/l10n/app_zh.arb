@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "已排除的人脸",
   "mergeUnlabeledNotFlagged": "已合并，但未加入待检查列表：{error}",
   "mergeUnlabeledName": "命名…",
-  "mergeUnlabeledMergedAs": "已合并为 {name}"
+  "mergeUnlabeledMergedAs": "已合并为 {name}",
+  "albumMetadataRefresh": "重新读取日期和 EXIF 数据",
+  "albumMetadataRefreshHint": "扫描只会从新文件中读取日期和 EXIF 数据。在这里可以为此相册中的文件重新读取，例如在更改文件日期之后。不包括子相册。",
+  "albumMetadataRefreshStart": "重新读取",
+  "albumMetadataRefreshRunning": "正在读取元数据…",
+  "albumMetadataRefreshDone": "已更新 {refreshed} 个媒体",
+  "albumMetadataRefreshDoneWithFailures": "已更新 {refreshed} 个媒体，{failed} 个无法读取",
+  "albumMetadataRefreshFailed": "读取元数据失败：{error}"
 }

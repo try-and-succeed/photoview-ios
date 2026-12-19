@@ -825,6 +825,18 @@ mutation scanAlbumNewSubAlbums($albumId: ID!) {
 }
 ''';
 
+/// Reads the date taken and the EXIF data of the album's own media from their
+/// files again — not those of its sub-albums. Only on a server with
+/// `Capability.refreshAlbumMetadata`.
+const refreshAlbumMetadataMutation = r'''
+mutation refreshAlbumMetadata($albumId: ID!) {
+  refreshAlbumMetadata(albumId: $albumId) {
+    refreshed
+    failed
+  }
+}
+''';
+
 /// Cancels one album's job. False means there was no job for that album.
 const cancelScanJobMutation = r'''
 mutation cancelScanJob($albumId: ID!) {

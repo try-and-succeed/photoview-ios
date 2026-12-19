@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "已排除的人臉",
   "mergeUnlabeledNotFlagged": "已合併，但未加入待檢查清單：{error}",
   "mergeUnlabeledName": "命名…",
-  "mergeUnlabeledMergedAs": "已合併為 {name}"
+  "mergeUnlabeledMergedAs": "已合併為 {name}",
+  "albumMetadataRefresh": "重新讀取日期和 EXIF 資料",
+  "albumMetadataRefreshHint": "掃描只會從新檔案中讀取日期和 EXIF 資料。在這裡可以為此相簿中的檔案重新讀取，例如在變更檔案日期之後。不包括子相簿。",
+  "albumMetadataRefreshStart": "重新讀取",
+  "albumMetadataRefreshRunning": "正在讀取中繼資料…",
+  "albumMetadataRefreshDone": "已更新 {refreshed} 個媒體",
+  "albumMetadataRefreshDoneWithFailures": "已更新 {refreshed} 個媒體，{failed} 個無法讀取",
+  "albumMetadataRefreshFailed": "讀取中繼資料失敗：{error}"
 }

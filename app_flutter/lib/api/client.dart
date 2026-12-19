@@ -110,6 +110,15 @@ const _requestTimeout = Duration(seconds: 60);
 /// retried — the user would be told it failed while the server finishes it.
 const reclassifyTimeout = Duration(minutes: 5);
 
+/// Reading an album's metadata again runs exiftool once per file, and the
+/// server answers only when it has been through all of them: minutes for an
+/// album of a few hundred photos on a Raspberry Pi. Not retried on a timeout
+/// either — a second run costs the same time again.
+const refreshAlbumMetadataTimeout = Duration(minutes: 15);
+
+/// What reading an album's metadata again came to.
+typedef MetadataRefresh = ({int refreshed, int failed});
+
 class PhotoviewClient {
   final Session session;
   final GraphQLClient _client;
@@ -1277,6 +1286,26 @@ class PhotoviewClient {
     }
 
     return result?['message'] as String?;
+  }
+
+  /// Reads the date taken and the EXIF data of [albumId]'s own media from
+  /// their files again, and how many it read and how many it could not.
+  ///
+  /// Faces, favourites, shares and thumbnails stay as they are, and so do the
+  /// media's ids. The server answers once it has been through every file, so
+  /// this waits for [refreshAlbumMetadataTimeout]; like every mutation it is
+  /// never retried on its own.
+  Future<MetadataRefresh> refreshAlbumMetadata(String albumId) async {
+    final data = await _mutate(
+      refreshAlbumMetadataMutation,
+      {'albumId': albumId},
+      refreshAlbumMetadataTimeout,
+    );
+    final result = data['refreshAlbumMetadata'] as Map<String, dynamic>?;
+    return (
+      refreshed: (result?['refreshed'] as num?)?.toInt() ?? 0,
+      failed: (result?['failed'] as num?)?.toInt() ?? 0,
+    );
   }
 
   /// Cancels one album's job. False means there was nothing to cancel — which

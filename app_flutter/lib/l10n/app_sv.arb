@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Ansikte uteslutet",
   "mergeUnlabeledNotFlagged": "Ihopslaget, men inte tillagt i granskningslistan: {error}",
   "mergeUnlabeledName": "Namnge…",
-  "mergeUnlabeledMergedAs": "Ihopslaget som {name}"
+  "mergeUnlabeledMergedAs": "Ihopslaget som {name}",
+  "albumMetadataRefresh": "Läs in datum och EXIF-data igen",
+  "albumMetadataRefreshHint": "En skanning läser datum och EXIF-data bara från nya filer. Här kan de läsas in igen för filerna i det här albumet, till exempel efter att datumet för en fil har ändrats. Underalbum ingår inte.",
+  "albumMetadataRefreshStart": "Läs in igen",
+  "albumMetadataRefreshRunning": "Läser metadata…",
+  "albumMetadataRefreshDone": "{refreshed} media uppdaterade",
+  "albumMetadataRefreshDoneWithFailures": "{refreshed} media uppdaterade, {failed} kunde inte läsas",
+  "albumMetadataRefreshFailed": "Det gick inte att läsa metadata: {error}"
 }

@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "除外された顔",
   "mergeUnlabeledNotFlagged": "まとめましたが、確認リストに追加できませんでした: {error}",
   "mergeUnlabeledName": "名前を付ける…",
-  "mergeUnlabeledMergedAs": "{name} としてまとめました"
+  "mergeUnlabeledMergedAs": "{name} としてまとめました",
+  "albumMetadataRefresh": "日付とEXIFデータを再読み込み",
+  "albumMetadataRefreshHint": "スキャンは新しいファイルからのみ日付とEXIFデータを読み込みます。ファイルの日付を変更した後などに、このアルバムのファイルについて再読み込みできます。サブアルバムは含まれません。",
+  "albumMetadataRefreshStart": "再読み込み",
+  "albumMetadataRefreshRunning": "メタデータを読み込み中…",
+  "albumMetadataRefreshDone": "{refreshed} 件のメディアを更新しました",
+  "albumMetadataRefreshDoneWithFailures": "{refreshed} 件のメディアを更新しました。{failed} 件は読み込めませんでした",
+  "albumMetadataRefreshFailed": "メタデータを読み込めませんでした: {error}"
 }

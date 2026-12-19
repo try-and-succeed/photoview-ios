@@ -51,6 +51,11 @@ enum Capability {
   /// `setImageFacesNeedsReview`: sets or clears a face's review flag and
   /// nothing else — not its confirmation, not its group.
   faceNeedsReview,
+
+  /// `refreshAlbumMetadata`: reads the date taken and the EXIF data of an
+  /// album's own media from their files again. A scan reads them only from
+  /// files it has not seen before.
+  refreshAlbumMetadata,
 }
 
 /// What is known about one capability.
@@ -140,6 +145,8 @@ const _identifyingFields = <Capability, Set<String>>{
   },
   // Likewise: the flag it sets came with confirming.
   Capability.faceNeedsReview: {'verifiedFaceCount', 'setImageFacesNeedsReview'},
+  // Related to no query field, so only its own probe settles it.
+  Capability.refreshAlbumMetadata: {'refreshAlbumMetadata'},
 };
 
 /// An argument no server has, named in a probe that must never run.
@@ -165,6 +172,7 @@ const _probedByMutation = {
   Capability.scanAlbumNewSubAlbums: 'scanAlbum',
   Capability.mergeUnlabeledFaceGroups: 'mergeSimilarUnlabeledFaceGroups',
   Capability.faceNeedsReview: 'setImageFacesNeedsReview',
+  Capability.refreshAlbumMetadata: 'refreshAlbumMetadata',
 };
 
 /// Whether [capability] is probed with a mutation rather than a query.
@@ -285,6 +293,12 @@ String singleCapabilityProbeDocument(
   Capability.faceNeedsReview =>
     'mutation photoviewCapability { setImageFacesNeedsReview('
         'imageFaceIDs: [], needsReview: false, $probeSentinel: true) { id } }',
+  // Never runs either. Album 0 does not exist, so a server that skipped
+  // validation would only answer "unauthorized" — the answer it gives for an
+  // album that is missing as for one that is someone else's.
+  Capability.refreshAlbumMetadata =>
+    'mutation photoviewCapability { refreshAlbumMetadata(albumId: "0", '
+        '$probeSentinel: true) { refreshed } }',
 };
 
 /// What the server said about every capability.

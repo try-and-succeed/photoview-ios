@@ -7,6 +7,25 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.10.0 (56) — 2026-12-19
+
+### Added
+
+- **An album's dates and EXIF data can be read again.** A scan reads when a
+  photo was taken, and its EXIF data, only from files it has not seen
+  before, so a date changed in a file afterwards never reached the server
+  and the photo stayed under the old day. The album's menu (⋮) now has
+  "Read dates and EXIF data again": it explains when that is needed, asks
+  the server to read the album's own files again — not those of its
+  sub-albums — and says how many it updated and how many it could not read.
+  The album, the timeline and a photo's details are then loaded again;
+  faces, favourites, shares and thumbnails stay as they are. The server
+  answers only when it has been through every file, which can take minutes,
+  so the app waits up to 15 minutes, shows a progress bar meanwhile and
+  keeps the action locked for that album, and never sends it twice on its
+  own. Only offered where the server has it (`refreshAlbumMetadata`), which
+  the app asks once per server without running it.
+
 ## 1.9.0 (55) — 2026-12-18
 
 ### Added

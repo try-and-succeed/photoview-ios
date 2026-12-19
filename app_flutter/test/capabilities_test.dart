@@ -97,7 +97,46 @@ void main() {
         Capability.scanAlbumNewSubAlbums,
         Capability.mergeUnlabeledFaceGroups,
         Capability.faceNeedsReview,
+        Capability.refreshAlbumMetadata,
       ]);
+    });
+  });
+
+  group('reading album metadata again, probed by a mutation that never runs', () {
+    test('the sentinel refused on it means the server has it', () {
+      // As :8080 answered on 2026-12-19 for personal-c9f3ca5.
+      const refused =
+          'Unknown argument "photoviewProbeSentinel" on field '
+          '"Mutation.refreshAlbumMetadata".';
+      expect(readProbe(errorMessages: [refused]), {
+        Capability.refreshAlbumMetadata: CapabilityState.supported,
+      });
+    });
+
+    test('a server without it names the field', () {
+      expect(
+        readProbe(
+          errorMessages: [
+            'Cannot query field "refreshAlbumMetadata" on type "Mutation".',
+          ],
+        ),
+        {Capability.refreshAlbumMetadata: CapabilityState.unsupported},
+      );
+    });
+
+    test('"unauthorized" settles nothing', () {
+      // What album 0 gets on a server that has it, but also what any refused
+      // request gets: no evidence either way.
+      expect(readProbe(errorMessages: ['unauthorized']), isEmpty);
+    });
+
+    test('the probe names the sentinel and an album that does not exist', () {
+      final document = singleCapabilityProbeDocument(
+        Capability.refreshAlbumMetadata,
+      );
+      expect(document, startsWith('mutation'));
+      expect(document, contains('albumId: "0"'));
+      expect(document, contains('$probeSentinel: true'));
     });
   });
 
@@ -379,6 +418,7 @@ void main() {
       );
 
       for (final capability in Capability.values) {
+        if (capability == Capability.refreshAlbumMetadata) continue;
         expect(
           capabilities[capability],
           CapabilityState.unsupported,
@@ -387,8 +427,11 @@ void main() {
       }
 
       // Nothing left over means no follow-up probes are sent, which is the
-      // point of batching.
-      expect(capabilities.unresolved, isEmpty);
+      // point of batching. Save one: reading album metadata again goes with
+      // no query field, so tying it to one would hide it on a server that
+      // took over only this mutation. Its one probe is asked once per server
+      // and then remembered.
+      expect(capabilities.unresolved, [Capability.refreshAlbumMetadata]);
     });
 
     test('the preferences container itself is not mistaken for missing', () {
@@ -569,6 +612,7 @@ void main() {
             Capability.mergeUnlabeledFaceGroups =>
               'mergeSimilarUnlabeledFaceGroups',
             Capability.faceNeedsReview => 'setImageFacesNeedsReview',
+            Capability.refreshAlbumMetadata => 'refreshAlbumMetadata',
           };
 
           expect(

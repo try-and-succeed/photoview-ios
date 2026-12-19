@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Volto escluso",
   "mergeUnlabeledNotFlagged": "Unito, ma non aggiunto all’elenco da controllare: {error}",
   "mergeUnlabeledName": "Assegna nome…",
-  "mergeUnlabeledMergedAs": "Unito come {name}"
+  "mergeUnlabeledMergedAs": "Unito come {name}",
+  "albumMetadataRefresh": "Rileggi data e dati EXIF",
+  "albumMetadataRefreshHint": "Una scansione legge data e dati EXIF solo dai file nuovi. Qui si possono rileggere per i file di questo album, ad esempio dopo aver cambiato la data di un file. I sottoalbum non sono inclusi.",
+  "albumMetadataRefreshStart": "Rileggi",
+  "albumMetadataRefreshRunning": "Lettura dei metadati…",
+  "albumMetadataRefreshDone": "Media aggiornati: {refreshed}",
+  "albumMetadataRefreshDoneWithFailures": "Media aggiornati: {refreshed}, non leggibili: {failed}",
+  "albumMetadataRefreshFailed": "Lettura dei metadati non riuscita: {error}"
 }
