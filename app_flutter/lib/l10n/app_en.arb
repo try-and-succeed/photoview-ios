@@ -21,6 +21,38 @@
       }
     }
   },
+  "settingsAlbumOrder": "Order of albums",
+  "@settingsAlbumOrder": {
+    "description": "Setting: in what order albums and sub-albums are listed."
+  },
+  "settingsAlbumOrderAscending": "A–Z",
+  "@settingsAlbumOrderAscending": {
+    "description": "Album ordering option: by title, A to Z."
+  },
+  "settingsAlbumOrderDescending": "Z–A",
+  "@settingsAlbumOrderDescending": {
+    "description": "Album ordering option: by title, Z to A."
+  },
+  "settingsMediaOrder": "Order of photos in an album",
+  "@settingsMediaOrder": {
+    "description": "Setting: in what order the photos and videos inside an album are listed."
+  },
+  "settingsMediaOrderOldestFirst": "Oldest first",
+  "@settingsMediaOrderOldestFirst": {
+    "description": "Photo ordering option: by the date the photo was taken, oldest first."
+  },
+  "settingsMediaOrderNewestFirst": "Newest first",
+  "@settingsMediaOrderNewestFirst": {
+    "description": "Photo ordering option: by the date the photo was taken, newest first."
+  },
+  "settingsMediaOrderNameAscending": "File name A–Z",
+  "@settingsMediaOrderNameAscending": {
+    "description": "Photo ordering option: by file name, A to Z."
+  },
+  "settingsMediaOrderNameDescending": "File name Z–A",
+  "@settingsMediaOrderNameDescending": {
+    "description": "Photo ordering option: by file name, Z to A."
+  },
   "settingsPeopleOrder": "Order of named people",
   "@settingsPeopleOrder": {
     "description": "Setting: in what order the people who have a name are listed."

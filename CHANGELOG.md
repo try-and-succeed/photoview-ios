@@ -7,6 +7,37 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.9.0 (55) — 2026-12-18
+
+### Added
+
+- **Albums can be shown A–Z or Z–A.** Settings › Order of albums applies to
+  the album list and to the sub-albums inside an album, and is kept on the
+  device. The app sorts them itself: case and accents do not matter, and
+  numbers count by value, so "Holiday 2" comes before "Holiday 10" and
+  "Ärzte" among the A's. Until now the top level came in the database's
+  order of the titles, which could put capitals first and umlauts last, and
+  the sub-albums in no particular order at all.
+- **The photos inside an album can be ordered** by when they were taken,
+  oldest or newest first, or by file name, A–Z or Z–A: Settings › Order of
+  photos in an album, kept on the device. Oldest first is the default.
+  The server sorts, page by page, so a long album stays in order as it loads
+  further; file names follow the server database's rules for text. Until now
+  the album asked for no order at all, so the server could hand the pages
+  back in a different order each time, and a photo could turn up twice or
+  not at all. A photo that comes again across the edge of a page now shows
+  only once.
+
+### Fixed
+
+- **Photos keep the time and day they were taken.** The server stores when a
+  photo was taken as the camera's clock reading, labelled UTC. The app moved
+  that into the phone's time zone as if it were an instant, so photos showed
+  an hour or two late, and one from late evening under the next day in
+  Photos. The timeline and the date in the EXIF panel now show the camera's
+  clock. Going to a day cuts it at the server's midnight, so the last hours of
+  that day are no longer left out.
+
 ## 1.8.0 (52) — 2026-12-14
 
 ### Added

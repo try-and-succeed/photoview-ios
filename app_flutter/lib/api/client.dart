@@ -8,6 +8,7 @@ import 'package:graphql/client.dart';
 import '../util/word_filter.dart';
 
 import 'capabilities.dart';
+import 'media_order.dart';
 import 'models.dart';
 import 'queries.dart';
 import 'session.dart';
@@ -633,9 +634,11 @@ class PhotoviewClient {
   /// The timeline, newest first.
   ///
   /// [fromDate] starts it further back: the server returns only media older
-  /// than that instant. It is sent in UTC with a `Z`, because the server parses
+  /// than that. It is sent in UTC with a `Z`, because the server parses
   /// RFC 3339 and Dart writes a local `DateTime` without any offset at all —
-  /// which would either fail to parse or be read as a time it is not.
+  /// which would either fail to parse or be read as a time it is not. The
+  /// stored dates are camera clock readings labelled UTC, so a bound meant as
+  /// a clock reading has to come labelled the same way (`wallClockForServer`).
   Future<List<TimelineMedia>> timeline({
     required int limit,
     required int offset,
@@ -685,15 +688,21 @@ class PhotoviewClient {
     );
   }
 
+  /// One page of an album's media in [order], with its sub-albums.
+  ///
+  /// Every page of one album has to be asked for in the same order, or the
+  /// pages do not fit together.
   Future<AlbumPage> album({
     required String albumId,
     required int limit,
     required int offset,
+    MediaOrder order = MediaOrder.dateShotAscending,
   }) async {
     final data = await _query(singleAlbumQuery, {
       'albumID': albumId,
       'limit': limit,
       'offset': offset,
+      'order': order.argument,
     });
 
     final album = data['album'] as Map<String, dynamic>?;
