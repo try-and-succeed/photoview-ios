@@ -2319,5 +2319,51 @@
         "type": "String"
       }
     }
+  },
+  "albumMetadataRefresh": "Read dates and EXIF data again",
+  "@albumMetadataRefresh": {
+    "description": "Menu entry and dialog title in an album: asks the server to read the date taken and the EXIF data of the album's own files again."
+  },
+  "albumMetadataRefreshHint": "A scan reads dates and EXIF data only from new files. Read them again for the files of this album, for example after changing the date of a file. Sub-albums are not included.",
+  "@albumMetadataRefreshHint": {
+    "description": "Explanation in the dialog before reading an album's metadata again: when it is needed, and that sub-albums are left out."
+  },
+  "albumMetadataRefreshStart": "Read again",
+  "@albumMetadataRefreshStart": {
+    "description": "Button in that dialog that starts reading the metadata again."
+  },
+  "albumMetadataRefreshRunning": "Reading metadata…",
+  "@albumMetadataRefreshRunning": {
+    "description": "Shown while the server reads an album's metadata again, which can take minutes."
+  },
+  "albumMetadataRefreshDone": "Updated {refreshed} media",
+  "@albumMetadataRefreshDone": {
+    "description": "Result after reading an album's metadata again, when every file could be read.",
+    "placeholders": {
+      "refreshed": {
+        "type": "int"
+      }
+    }
+  },
+  "albumMetadataRefreshDoneWithFailures": "Updated {refreshed} media, {failed} could not be read",
+  "@albumMetadataRefreshDoneWithFailures": {
+    "description": "Result after reading an album's metadata again, when some files could not be read.",
+    "placeholders": {
+      "refreshed": {
+        "type": "int"
+      },
+      "failed": {
+        "type": "int"
+      }
+    }
+  },
+  "albumMetadataRefreshFailed": "Reading metadata failed: {error}",
+  "@albumMetadataRefreshFailed": {
+    "description": "Reading an album's metadata again failed.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Twarz wykluczona",
   "mergeUnlabeledNotFlagged": "Połączono, ale nie dodano do listy do sprawdzenia: {error}",
   "mergeUnlabeledName": "Nazwij…",
-  "mergeUnlabeledMergedAs": "Połączono jako {name}"
+  "mergeUnlabeledMergedAs": "Połączono jako {name}",
+  "albumMetadataRefresh": "Wczytaj ponownie datę i dane EXIF",
+  "albumMetadataRefreshHint": "Skanowanie odczytuje datę i dane EXIF tylko z nowych plików. Tutaj można je wczytać ponownie dla plików tego albumu, na przykład po zmianie daty pliku. Podalbumy nie są uwzględniane.",
+  "albumMetadataRefreshStart": "Wczytaj ponownie",
+  "albumMetadataRefreshRunning": "Odczytywanie metadanych…",
+  "albumMetadataRefreshDone": "Zaktualizowane multimedia: {refreshed}",
+  "albumMetadataRefreshDoneWithFailures": "Zaktualizowane multimedia: {refreshed}, nieodczytane: {failed}",
+  "albumMetadataRefreshFailed": "Nie udało się odczytać metadanych: {error}"
 }

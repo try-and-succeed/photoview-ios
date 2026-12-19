@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Dışarıda bırakılan yüz",
   "mergeUnlabeledNotFlagged": "Birleştirildi ama inceleme listesine eklenemedi: {error}",
   "mergeUnlabeledName": "Adlandır…",
-  "mergeUnlabeledMergedAs": "{name} olarak birleştirildi"
+  "mergeUnlabeledMergedAs": "{name} olarak birleştirildi",
+  "albumMetadataRefresh": "Tarih ve EXIF verilerini yeniden oku",
+  "albumMetadataRefreshHint": "Tarama, tarih ve EXIF verilerini yalnızca yeni dosyalardan okur. Burada bu albümün dosyaları için yeniden okunabilirler, örneğin bir dosyanın tarihi değiştirildikten sonra. Alt albümler dahil değildir.",
+  "albumMetadataRefreshStart": "Yeniden oku",
+  "albumMetadataRefreshRunning": "Meta veriler okunuyor…",
+  "albumMetadataRefreshDone": "Güncellenen medya: {refreshed}",
+  "albumMetadataRefreshDoneWithFailures": "Güncellenen medya: {refreshed}, okunamayan: {failed}",
+  "albumMetadataRefreshFailed": "Meta veriler okunamadı: {error}"
 }

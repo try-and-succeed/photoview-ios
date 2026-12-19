@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Обличчя виключено",
   "mergeUnlabeledNotFlagged": "Об’єднано, але не додано до списку перевірки: {error}",
   "mergeUnlabeledName": "Назвати…",
-  "mergeUnlabeledMergedAs": "Об’єднано як {name}"
+  "mergeUnlabeledMergedAs": "Об’єднано як {name}",
+  "albumMetadataRefresh": "Перечитати дату й дані EXIF",
+  "albumMetadataRefreshHint": "Сканування зчитує дату й дані EXIF лише з нових файлів. Тут їх можна перечитати для файлів цього альбому, наприклад після зміни дати файлу. Вкладені альбоми не враховуються.",
+  "albumMetadataRefreshStart": "Перечитати",
+  "albumMetadataRefreshRunning": "Читання метаданих…",
+  "albumMetadataRefreshDone": "Оновлено медіафайлів: {refreshed}",
+  "albumMetadataRefreshDoneWithFailures": "Оновлено медіафайлів: {refreshed}, не вдалося прочитати: {failed}",
+  "albumMetadataRefreshFailed": "Не вдалося прочитати метадані: {error}"
 }

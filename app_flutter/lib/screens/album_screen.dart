@@ -6,12 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../api/capabilities.dart';
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import '../state/album_metadata.dart';
 import '../state/album_order.dart';
 import '../state/capabilities.dart';
 import '../state/library.dart';
 import '../widgets/scrollable_view.dart';
 import '../widgets/album_download.dart';
 import '../widgets/album_grid.dart';
+import '../widgets/album_metadata_refresh.dart';
 import '../widgets/album_scan.dart';
 import '../widgets/async_states.dart';
 import '../widgets/fullscreen_gallery.dart';
@@ -228,7 +230,20 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                     tooltip: l10n.albumScanTooltip,
                     onPressed: () => askAlbumScan(context, ref, albumId),
                   ),
+                if (ref.watch(
+                  hasCapabilityProvider(Capability.refreshAlbumMetadata),
+                ))
+                  _AlbumMenu(albumId: albumId),
               ],
+              // While the server reads the album's metadata again, which can
+              // take minutes: the message at the bottom may have been replaced
+              // by then, and the album is about to change under the user.
+              bottom: ref.watch(albumMetadataProvider).contains(albumId)
+                  ? const PreferredSize(
+                      preferredSize: Size.fromHeight(4),
+                      child: LinearProgressIndicator(),
+                    )
+                  : null,
             ),
       // The one list that had no way to be refreshed. Everything else is
       // pulled down; here the only way to see that a file had been deleted on
@@ -309,6 +324,41 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// What is done to an album less often than the buttons beside it.
+class _AlbumMenu extends ConsumerWidget {
+  final String albumId;
+
+  const _AlbumMenu({required this.albumId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final reading = ref.watch(albumMetadataProvider).contains(albumId);
+
+    return PopupMenuButton<void Function()>(
+      onSelected: (action) => action(),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          // Locked while it runs: a second request would read every file
+          // again, for the same answer.
+          enabled: !reading,
+          value: () => askAlbumMetadataRefresh(context, ref, albumId),
+          child: ListTile(
+            leading: const Icon(Icons.event_repeat),
+            title: Text(
+              reading
+                  ? l10n.albumMetadataRefreshRunning
+                  : l10n.albumMetadataRefresh,
+            ),
+            contentPadding: EdgeInsets.zero,
+            enabled: !reading,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -418,5 +418,12 @@
   "mergeUnlabeledFaceOut": "Rosto deixado de fora",
   "mergeUnlabeledNotFlagged": "Juntado, mas não adicionado à lista de revisão: {error}",
   "mergeUnlabeledName": "Nomear…",
-  "mergeUnlabeledMergedAs": "Juntado como {name}"
+  "mergeUnlabeledMergedAs": "Juntado como {name}",
+  "albumMetadataRefresh": "Ler novamente data e dados EXIF",
+  "albumMetadataRefreshHint": "Uma análise lê a data e os dados EXIF apenas de arquivos novos. Aqui eles podem ser lidos novamente para os arquivos deste álbum, por exemplo depois de alterar a data de um arquivo. Os subálbuns não são incluídos.",
+  "albumMetadataRefreshStart": "Ler novamente",
+  "albumMetadataRefreshRunning": "Lendo metadados…",
+  "albumMetadataRefreshDone": "Mídias atualizadas: {refreshed}",
+  "albumMetadataRefreshDoneWithFailures": "Mídias atualizadas: {refreshed}, não lidas: {failed}",
+  "albumMetadataRefreshFailed": "Falha ao ler os metadados: {error}"
 }
