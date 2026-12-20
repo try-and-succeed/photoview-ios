@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Всё",
   "playAlbumsLoading": "Сбор медиафайлов: {count}",
   "playAlbumsNothing": "В этих альбомах нечего воспроизводить.",
+  "playByDate": "По дате",
+  "placesPlayNothing": "В этой части карты нечего воспроизводить.",
   "mediaDetailsFailed": "Не удалось загрузить сведения: {error}",
   "galleryNoCameraData": "У этой фотографии нет данных камеры.",
   "videoPlayFailed": "Не удалось воспроизвести видео: {error}",

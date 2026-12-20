@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Beides",
   "playAlbumsLoading": "Medien werden gesammelt: {count}",
   "playAlbumsNothing": "In diesen Alben gibt es nichts abzuspielen.",
+  "playByDate": "Nach Datum",
+  "placesPlayNothing": "In diesem Kartenausschnitt gibt es nichts abzuspielen.",
   "mediaDetailsFailed": "Die Details konnten nicht geladen werden: {error}",
   "galleryNoCameraData": "Für dieses Foto gibt es keine Kameradaten.",
   "videoPlayFailed": "Das Video konnte nicht abgespielt werden: {error}",

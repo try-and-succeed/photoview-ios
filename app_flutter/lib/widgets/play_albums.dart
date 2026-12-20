@@ -27,70 +27,92 @@ class PlayAlbumsButton extends ConsumerWidget {
     // The keyboard of the search field would cover the choice.
     FocusManager.instance.primaryFocus?.unfocus();
 
-    final choice = await showModalBottomSheet<_PlayChoice>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => const _PlayOptions(),
-    );
-    if (choice == null || !context.mounted) return;
-
     final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    void say(String message) =>
-        messenger.showSnackBar(SnackBar(content: Text(message)));
-
-    final AlbumPlaylist playlist;
-    try {
-      playlist = ref.read(albumPlaylistProvider)(
+    await playCollected(
+      context,
+      inOrderLabel: l10n.playAlbumsByAlbum,
+      nothingToPlay: l10n.playAlbumsNothing,
+      start: (choice) => ref.read(albumPlaylistProvider)(
         query,
         content: choice.content,
         shuffled: choice.shuffled,
-      );
-    } catch (error) {
-      say(describeError(error, l10n));
-      return;
-    }
-
-    try {
-      final ready = await showDialog<bool>(
-        context: context,
-        builder: (_) => _Collecting(playlist: playlist),
-      );
-      if (ready != true || !context.mounted) return;
-
-      // Part of a shuffle is not a shuffle of everything, so there a failure
-      // ends it. In album order, what is here can be played.
-      final error = playlist.error;
-      if (error != null && (choice.shuffled || playlist.media.isEmpty)) {
-        say(describeError(error, l10n));
-        return;
-      }
-      if (playlist.media.isEmpty) {
-        say(l10n.playAlbumsNothing);
-        return;
-      }
-      if (playlist.truncated) {
-        say(l10n.searchMoreThanShown(PhotoviewClient.maxAlbumCandidates));
-      }
-
-      await showFullscreenGallery(
-        context,
-        media: playlist.media,
-        initialIndex: 0,
-        showAlbumLink: true,
-        playlist: playlist,
-      );
-    } finally {
-      playlist.dispose();
-    }
+      ),
+    );
   }
 }
 
-typedef _PlayChoice = ({PlayContent content, bool shuffled});
+typedef PlayChoice = ({PlayContent content, bool shuffled});
+
+/// Asks what to play and in which order, collects it and plays it.
+///
+/// [inOrderLabel] names the order that is not shuffled; [nothingToPlay] is
+/// said when nothing of the chosen kind turns up.
+Future<void> playCollected(
+  BuildContext context, {
+  required String inOrderLabel,
+  required String nothingToPlay,
+  required AlbumPlaylist Function(PlayChoice choice) start,
+}) async {
+  final choice = await showModalBottomSheet<PlayChoice>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _PlayOptions(inOrderLabel: inOrderLabel),
+  );
+  if (choice == null || !context.mounted) return;
+
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  void say(String message) =>
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+
+  final AlbumPlaylist playlist;
+  try {
+    playlist = start(choice);
+  } catch (error) {
+    say(describeError(error, l10n));
+    return;
+  }
+
+  try {
+    final ready = await showDialog<bool>(
+      context: context,
+      builder: (_) => _Collecting(playlist: playlist),
+    );
+    if (ready != true || !context.mounted) return;
+
+    // Part of a shuffle or of a sorted list is not the whole of it, so there
+    // a failure ends it. In the order it arrives, what is here can be played.
+    final error = playlist.error;
+    final wholeOnly = playlist.shuffled || playlist.sortedBy != null;
+    if (error != null && (wholeOnly || playlist.media.isEmpty)) {
+      say(describeError(error, l10n));
+      return;
+    }
+    if (playlist.media.isEmpty) {
+      say(nothingToPlay);
+      return;
+    }
+    if (playlist.truncated) {
+      say(l10n.searchMoreThanShown(PhotoviewClient.maxAlbumCandidates));
+    }
+
+    await showFullscreenGallery(
+      context,
+      media: playlist.media,
+      initialIndex: 0,
+      showAlbumLink: true,
+      playlist: playlist,
+    );
+  } finally {
+    playlist.dispose();
+  }
+}
 
 class _PlayOptions extends StatefulWidget {
-  const _PlayOptions();
+  final String inOrderLabel;
+
+  const _PlayOptions({required this.inOrderLabel});
 
   @override
   State<_PlayOptions> createState() => _PlayOptionsState();
@@ -117,7 +139,7 @@ class _PlayOptionsState extends State<_PlayOptions> {
             SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: [
-                ButtonSegment(value: false, label: Text(l10n.playAlbumsByAlbum)),
+                ButtonSegment(value: false, label: Text(widget.inOrderLabel)),
                 ButtonSegment(value: true, label: Text(l10n.playAlbumsShuffled)),
               ],
               selected: {_shuffled},

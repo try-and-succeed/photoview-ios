@@ -3,10 +3,13 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:photoview/api/client.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
+import 'package:photoview/screens/places_screen.dart';
 import 'package:photoview/state/album_playlist.dart';
 import 'package:photoview/state/auth.dart';
 import 'package:photoview/state/library.dart';
@@ -191,6 +194,83 @@ void main() {
       expect(playlist.loading, isFalse);
       expect(playlist.error, isStateError);
       expect(playlist.media, hasLength(1));
+    });
+  });
+
+  group('places', () {
+    DatedMedia dated(MediaItem item, DateTime shotAt) =>
+        (item: item, shotAt: shotAt);
+
+    test('fetches in pages, each id once, and notes the dates', () async {
+      final asked = <int>[];
+      final shotAt = <String, DateTime>{};
+      final ids = [for (var i = 0; i < playlistPageSize + 5; i++) '$i', '0'];
+
+      final pages = await placesMedia(
+        ids,
+        fetch: (page) async {
+          asked.add(page.length);
+          return [
+            for (final id in page)
+              dated(id == '3' ? _video(id) : _photo(id), DateTime.utc(2020)),
+          ];
+        },
+        content: PlayContent.photos,
+        shotAt: shotAt,
+      ).toList();
+
+      expect(asked, [playlistPageSize, 5]);
+      final played = [for (final page in pages) ...page];
+      expect(played, hasLength(playlistPageSize + 4));
+      expect(played.map((m) => m.id), isNot(contains('3')));
+      expect(shotAt, hasLength(playlistPageSize + 5));
+    });
+
+    test('sorted, waits for all and plays oldest first, undated last', () async {
+      final pages = StreamController<List<MediaItem>>();
+      final shotAt = {
+        'new': DateTime.utc(2024),
+        'old': DateTime.utc(2001),
+        'none': DateTime.utc(0),
+        'mid': DateTime.utc(2010),
+      };
+      final playlist = AlbumPlaylist(
+        pages.stream,
+        sortedBy: (a, b) => compareShotAt(shotAt[a.id], shotAt[b.id], a, b),
+      );
+      addTearDown(playlist.dispose);
+      var ready = false;
+      unawaited(playlist.ready.then((_) => ready = true));
+
+      pages.add([_photo('new'), _photo('none'), _photo('old')]);
+      await pumpEventQueue();
+      expect(ready, isFalse);
+
+      pages.add([_photo('mid')]);
+      await pages.close();
+      await pumpEventQueue();
+      expect(ready, isTrue);
+      expect(playlist.media.map((m) => m.id), ['old', 'mid', 'new', 'none']);
+    });
+
+    test('only the pins inside the part on screen', () {
+      PlacesMarker pin(String id, double lat, double lng) => PlacesMarker(
+        mediaId: id,
+        mediaTitle: id,
+        thumbnail: const Thumbnail(url: 'u', width: 1, height: 1),
+        latitude: lat,
+        longitude: lng,
+      );
+      final bounds = LatLngBounds(const LatLng(47, 7), const LatLng(55, 15));
+
+      expect(
+        markersIn([
+          pin('berlin', 52.5, 13.4),
+          pin('paris', 48.9, 2.35),
+          pin('munich', 48.1, 11.6),
+        ], bounds),
+        ['berlin', 'munich'],
+      );
     });
   });
 

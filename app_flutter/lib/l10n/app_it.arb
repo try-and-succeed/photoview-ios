@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Entrambi",
   "playAlbumsLoading": "Raccolta dei media: {count}",
   "playAlbumsNothing": "Non c’è nulla da riprodurre in questi album.",
+  "playByDate": "Per data",
+  "placesPlayNothing": "Non c’è nulla da riprodurre in questa parte della mappa.",
   "mediaDetailsFailed": "Impossibile caricare i dettagli: {error}",
   "galleryNoCameraData": "Nessun dato della fotocamera per questa foto.",
   "videoPlayFailed": "Impossibile riprodurre il video: {error}",

@@ -152,6 +152,8 @@
   "playAlbumsBoth": "İkisi de",
   "playAlbumsLoading": "Medya toplanıyor: {count}",
   "playAlbumsNothing": "Bu albümlerde oynatılacak bir şey yok.",
+  "playByDate": "Tarihe göre",
+  "placesPlayNothing": "Haritanın bu bölümünde oynatılacak bir şey yok.",
   "mediaDetailsFailed": "Ayrıntılar yüklenemedi: {error}",
   "galleryNoCameraData": "Bu fotoğraf için kamera verisi yok.",
   "videoPlayFailed": "Video oynatılamadı: {error}",

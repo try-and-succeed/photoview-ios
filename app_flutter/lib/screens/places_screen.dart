@@ -7,8 +7,10 @@ import 'package:latlong2/latlong.dart';
 
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
+import '../state/album_playlist.dart';
 import '../state/library.dart';
 import '../widgets/async_states.dart';
+import '../widgets/play_albums.dart';
 import '../widgets/protected_image.dart';
 import 'cluster_screen.dart';
 
@@ -50,6 +52,13 @@ List<MarkerCluster> clusterMarkers(List<PlacesMarker> markers, double zoom) {
   }).toList();
 }
 
+/// The media ids of the pins inside [bounds], the part of the map on screen.
+List<String> markersIn(List<PlacesMarker> markers, LatLngBounds bounds) => [
+  for (final marker in markers)
+    if (bounds.contains(LatLng(marker.latitude, marker.longitude)))
+      marker.mediaId,
+];
+
 class PlacesScreen extends ConsumerStatefulWidget {
   const PlacesScreen({super.key});
 
@@ -78,12 +87,47 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     );
   }
 
+  /// Plays what the pins on screen stand for — all of them, not only the
+  /// first photo each cluster pin shows.
+  Future<void> _playVisible(List<PlacesMarker> markers) async {
+    final l10n = AppLocalizations.of(context);
+    final ids = markersIn(markers, _mapController.camera.visibleBounds);
+    if (ids.isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.placesPlayNothing)));
+      return;
+    }
+
+    await playCollected(
+      context,
+      inOrderLabel: l10n.playByDate,
+      nothingToPlay: l10n.placesPlayNothing,
+      start: (choice) => ref.read(placesPlaylistProvider)(
+        ids,
+        content: choice.content,
+        shuffled: choice.shuffled,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final markers = ref.watch(placesMarkersProvider);
+    final loaded = markers.valueOrNull ??const <PlacesMarker>[];
 
     return Scaffold(
-      appBar: AppBar(title: Text(AppLocalizations.of(context).navPlaces)),
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context).navPlaces),
+        actions: [
+          if (loaded.isNotEmpty)
+            TextButton.icon(
+              icon: const Icon(Icons.play_arrow),
+              label: Text(AppLocalizations.of(context).playAlbums),
+              onPressed: () => _playVisible(loaded),
+            ),
+        ],
+      ),
       body: markers.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => ErrorMessage.forError(

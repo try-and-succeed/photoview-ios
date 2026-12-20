@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Beide",
   "playAlbumsLoading": "Media verzamelen: {count}",
   "playAlbumsNothing": "Er is niets af te spelen in deze albums.",
+  "playByDate": "Op datum",
+  "placesPlayNothing": "Er is niets af te spelen in dit deel van de kaart.",
   "mediaDetailsFailed": "De details konden niet worden geladen: {error}",
   "galleryNoCameraData": "Geen cameragegevens voor deze foto.",
   "videoPlayFailed": "De video kon niet worden afgespeeld: {error}",

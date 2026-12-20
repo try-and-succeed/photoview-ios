@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Båda",
   "playAlbumsLoading": "Samlar in media: {count}",
   "playAlbumsNothing": "Det finns inget att spela upp i de här albumen.",
+  "playByDate": "Efter datum",
+  "placesPlayNothing": "Det finns inget att spela upp i den här delen av kartan.",
   "mediaDetailsFailed": "Det gick inte att läsa in detaljerna: {error}",
   "galleryNoCameraData": "Inga kameradata för den här bilden.",
   "videoPlayFailed": "Det gick inte att spela upp videon: {error}",

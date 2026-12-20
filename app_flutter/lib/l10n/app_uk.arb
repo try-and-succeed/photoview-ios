@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Усе",
   "playAlbumsLoading": "Збирання медіафайлів: {count}",
   "playAlbumsNothing": "У цих альбомах немає чого відтворювати.",
+  "playByDate": "За датою",
+  "placesPlayNothing": "У цій частині карти немає чого відтворювати.",
   "mediaDetailsFailed": "Не вдалося завантажити відомості: {error}",
   "galleryNoCameraData": "Для цієї світлини немає даних камери.",
   "videoPlayFailed": "Не вдалося відтворити відео: {error}",

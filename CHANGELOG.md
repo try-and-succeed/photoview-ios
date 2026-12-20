@@ -7,6 +7,20 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.11.0 (57) — 2026-12-20
+
+### Added
+
+- **The places map can play what is on screen.** "Play all" in the map's
+  bar plays every photo and video whose pin lies in the part of the map
+  that is showing — all of them, not just the one picture a cluster pin
+  shows. It asks the same as "Play all" in the search: oldest first or
+  shuffled, and photos, videos or both. The media are fetched 200 at a
+  time, with when each was taken, since the server returns them in no
+  particular order; playing starts once all are there, and media without
+  a date come last. When no pin is on screen, or none of the chosen kind,
+  the app says so.
+
 ## 1.10.0 (56) — 2026-12-19
 
 ### Added

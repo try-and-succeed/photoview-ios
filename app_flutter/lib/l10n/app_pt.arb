@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Ambos",
   "playAlbumsLoading": "A reunir multimédia: {count}",
   "playAlbumsNothing": "Não há nada para reproduzir nestes álbuns.",
+  "playByDate": "Por data",
+  "placesPlayNothing": "Não há nada para reproduzir nesta parte do mapa.",
   "mediaDetailsFailed": "Não foi possível carregar os detalhes: {error}",
   "galleryNoCameraData": "Esta foto não tem dados da câmara.",
   "videoPlayFailed": "Não foi possível reproduzir o vídeo: {error}",
