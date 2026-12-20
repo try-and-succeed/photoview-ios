@@ -542,6 +542,19 @@ query placesClusterDetails(\$ids: [ID!]!) {
 $_mediaItemFragment
 ''';
 
+/// The media behind map pins, with when each was taken: the server answers
+/// them in no particular order, and a place is played oldest first.
+const placesPlaylistQuery =
+    '''
+query placesPlaylist(\$ids: [ID!]!) {
+  mediaList(ids: \$ids) {
+    ...MediaItem
+    date
+  }
+}
+$_mediaItemFragment
+''';
+
 /// The faces found on one photo, and whose they are.
 ///
 /// Apart from [mediaDetailsQuery] so the details stay as quick as they were:

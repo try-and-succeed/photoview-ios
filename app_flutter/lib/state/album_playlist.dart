@@ -21,13 +21,19 @@ enum PlayContent {
   };
 }
 
-/// The media of many albums, arriving page by page.
+/// The media of many albums, or of many places, arriving page by page.
 ///
-/// In album order it can be played from the first page on, and [media] grows
-/// while it plays. [shuffled], it is ready only once everything is here: a
-/// shuffle of the first page would play the first album first.
+/// In the order it arrives it can be played from the first page on, and
+/// [media] grows while it plays. [shuffled] or [sortedBy], it is ready only
+/// once everything is here: a shuffle of the first page would play the first
+/// album first, and the first page in order is not the start of all of it.
 class AlbumPlaylist extends ChangeNotifier {
   final bool shuffled;
+
+  /// How to order everything once it is here, unless [shuffled].
+  final Comparator<MediaItem>? sortedBy;
+
+  bool get _waitsForAll => shuffled || sortedBy != null;
 
   /// Grows in place, only ever at the end, until [loading] is over.
   final List<MediaItem> media = [];
@@ -53,13 +59,14 @@ class AlbumPlaylist extends ChangeNotifier {
   AlbumPlaylist(
     Stream<List<MediaItem>> pages, {
     this.shuffled = false,
+    this.sortedBy,
     Random? random,
   }) {
     _pages = pages.listen(
       (page) {
         if (page.isEmpty) return;
         media.addAll(page);
-        if (!shuffled) _markReady();
+        if (!_waitsForAll) _markReady();
         notifyListeners();
       },
       onError: (Object error) {
@@ -67,7 +74,12 @@ class AlbumPlaylist extends ChangeNotifier {
         _finish();
       },
       onDone: () {
-        if (shuffled) media.shuffle(random);
+        final order = sortedBy;
+        if (shuffled) {
+          media.shuffle(random);
+        } else if (order != null) {
+          media.sort(order);
+        }
         _finish();
       },
       cancelOnError: true,
@@ -137,6 +149,76 @@ final albumPlaylistProvider = Provider<PlaylistLoader>(
     );
   },
 );
+
+typedef PlacesPlaylistLoader =
+    AlbumPlaylist Function(
+      List<String> mediaIds, {
+      required PlayContent content,
+      required bool shuffled,
+    });
+
+/// Starts loading the media behind map pins, to be played oldest first or
+/// shuffled.
+final placesPlaylistProvider = Provider<PlacesPlaylistLoader>(
+  (ref) => (mediaIds, {required content, required shuffled}) {
+    // One client throughout: ids of one account mean nothing to the next.
+    final client = ref.requireClient;
+    final shotAt = <String, DateTime>{};
+
+    return AlbumPlaylist(
+      placesMedia(
+        mediaIds,
+        fetch: (ids) => ref.guardedRead((current) {
+          if (!identical(current, client)) {
+            throw StateError('The account changed while loading');
+          }
+          return client.datedMediaList(ids);
+        }),
+        content: content,
+        shotAt: shotAt,
+      ),
+      shuffled: shuffled,
+      sortedBy: (a, b) => compareShotAt(shotAt[a.id], shotAt[b.id], a, b),
+    );
+  },
+);
+
+/// The media of [mediaIds], [playlistPageSize] at a time, each once. Notes in
+/// [shotAt] when each was taken, for the order they are played in.
+Stream<List<MediaItem>> placesMedia(
+  List<String> mediaIds, {
+  required Future<List<DatedMedia>> Function(List<String> ids) fetch,
+  required PlayContent content,
+  required Map<String, DateTime> shotAt,
+}) async* {
+  final unique = mediaIds.toSet().toList();
+  for (var start = 0; start < unique.length; start += playlistPageSize) {
+    final page = await fetch(
+      unique.sublist(start, min(start + playlistPageSize, unique.length)),
+    );
+    for (final dated in page) {
+      shotAt[dated.item.id] = dated.shotAt;
+    }
+    // Also when nothing is left of it: a cancelled stream ends here.
+    yield [
+      for (final dated in page)
+        if (content.includes(dated.item)) dated.item,
+    ];
+  }
+}
+
+/// Oldest first; what has no date comes last, and ties go by id so the
+/// order is the same each time.
+int compareShotAt(DateTime? a, DateTime? b, MediaItem left, MediaItem right) {
+  final undatedA = a == null || a.year <= 1;
+  final undatedB = b == null || b.year <= 1;
+  if (undatedA != undatedB) return undatedA ? 1 : -1;
+  if (!undatedA && !undatedB) {
+    final order = a.compareTo(b);
+    if (order != 0) return order;
+  }
+  return left.id.compareTo(right.id);
+}
 
 /// The media of the found albums and everything below them, album by album:
 /// an album's own first, then each of its sub-albums.

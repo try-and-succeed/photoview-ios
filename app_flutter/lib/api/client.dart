@@ -1055,6 +1055,17 @@ class PhotoviewClient {
         .toList();
   }
 
+  /// Like [mediaList], with when each was taken, to put them in order.
+  Future<List<DatedMedia>> datedMediaList(List<String> ids) async {
+    if (ids.isEmpty) return const [];
+    final data = await _query(placesPlaylistQuery, {'ids': ids});
+    return [
+      for (final json in (data['mediaList'] as List<dynamic>? ?? const [])
+          .cast<Map<String, dynamic>>())
+        (item: MediaItem.fromJson(json), shotAt: _shotAt(json)),
+    ];
+  }
+
   Future<MediaDetails> mediaDetails(String mediaId) async {
     final data = await _query(mediaDetailsQuery, {'mediaID': mediaId});
     final media = data['media'] as Map<String, dynamic>?;
@@ -1445,10 +1456,13 @@ List<PersonPhoto> personPhotosFrom(Map<String, dynamic>? faceGroup) {
   ];
 }
 
+/// A media item and when it was taken, for sorting only.
+typedef DatedMedia = ({MediaItem item, DateTime shotAt});
+
 /// When a photo was taken, for sorting only.
 ///
-/// A photo the server dated not at all sorts to the end rather than being
-/// dropped or thrown over: it is still one of this person's photos.
+/// A photo the server dated not at all gets the year 0 rather than being
+/// dropped or thrown over: it is still one of the photos asked for.
 DateTime _shotAt(Map<String, dynamic> json) {
   final raw = json['date'];
   if (raw is! String) return DateTime.utc(0);

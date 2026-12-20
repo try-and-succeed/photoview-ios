@@ -152,6 +152,8 @@
   "playAlbumsBoth": "両方",
   "playAlbumsLoading": "メディアを収集中: {count}",
   "playAlbumsNothing": "これらのアルバムには再生できるものがありません。",
+  "playByDate": "日付順",
+  "placesPlayNothing": "地図のこの範囲には再生できるものがありません。",
   "mediaDetailsFailed": "詳細を読み込めませんでした: {error}",
   "galleryNoCameraData": "この写真にはカメラ情報がありません。",
   "videoPlayFailed": "動画を再生できませんでした: {error}",

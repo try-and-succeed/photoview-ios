@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Begge",
   "playAlbumsLoading": "Samler medier: {count}",
   "playAlbumsNothing": "Der er intet at afspille i disse album.",
+  "playByDate": "Efter dato",
+  "placesPlayNothing": "Der er intet at afspille i denne del af kortet.",
   "mediaDetailsFailed": "Kunne ikke indlæse detaljerne: {error}",
   "galleryNoCameraData": "Ingen kameradata for dette billede.",
   "videoPlayFailed": "Kunne ikke afspille videoen: {error}",

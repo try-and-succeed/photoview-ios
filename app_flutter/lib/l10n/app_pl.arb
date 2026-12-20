@@ -152,6 +152,8 @@
   "playAlbumsBoth": "Oba",
   "playAlbumsLoading": "Zbieranie multimediów: {count}",
   "playAlbumsNothing": "W tych albumach nie ma nic do odtworzenia.",
+  "playByDate": "Według daty",
+  "placesPlayNothing": "W tej części mapy nie ma nic do odtworzenia.",
   "mediaDetailsFailed": "Nie udało się wczytać szczegółów: {error}",
   "galleryNoCameraData": "To zdjęcie nie ma danych aparatu.",
   "videoPlayFailed": "Nie udało się odtworzyć filmu: {error}",

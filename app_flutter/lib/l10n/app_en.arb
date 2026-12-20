@@ -796,6 +796,14 @@
   "@playAlbumsNothing": {
     "description": "Shown when the albums hold nothing of the chosen kind."
   },
+  "playByDate": "By date",
+  "@playByDate": {
+    "description": "Choice next to 'Shuffled' when the media on the map are played: oldest first. Shown on a narrow button."
+  },
+  "placesPlayNothing": "Nothing to play in this part of the map.",
+  "@placesPlayNothing": {
+    "description": "Shown when 'Play all' on the map finds nothing of the chosen kind in the part of the map on screen."
+  },
   "mediaDetailsFailed": "Could not load the details: {error}",
   "@mediaDetailsFailed": {
     "description": "Loading a photo's details failed.",

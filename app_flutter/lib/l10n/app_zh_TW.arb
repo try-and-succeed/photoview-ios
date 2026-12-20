@@ -152,6 +152,8 @@
   "playAlbumsBoth": "全部",
   "playAlbumsLoading": "正在收集媒體：{count}",
   "playAlbumsNothing": "這些相簿中沒有可播放的內容。",
+  "playByDate": "依日期",
+  "placesPlayNothing": "地圖的這一部分沒有可播放的內容。",
   "mediaDetailsFailed": "無法載入詳細資訊：{error}",
   "galleryNoCameraData": "此相片沒有相機資訊。",
   "videoPlayFailed": "無法播放影片：{error}",
