@@ -31,19 +31,32 @@ enum AlbumOrder {
 /// [sortableName]), and numbers in them by value, so "2" comes before "10".
 /// Equal titles fall back to the id, which stays put whichever way round the
 /// titles go, so switching the direction never shuffles equals.
-List<AlbumItem> orderedAlbums(List<AlbumItem> albums, AlbumOrder order) {
+List<AlbumItem> orderedAlbums(List<AlbumItem> albums, AlbumOrder order) =>
+    _ordered(albums, order, (album) => (id: album.id, title: album.title));
+
+/// The same for albums known only by name.
+List<AlbumRef> orderedAlbumRefs(List<AlbumRef> albums, AlbumOrder order) =>
+    _ordered(albums, order, (album) => (id: album.id, title: album.title));
+
+List<T> _ordered<T>(
+  List<T> albums,
+  AlbumOrder order,
+  ({String id, String title}) Function(T album) name,
+) {
   // Each key once, not on every comparison: a library can have thousands of
   // albums at the top level.
   final keys = {
-    for (final album in albums) album.id: sortableName(album.title),
+    for (final album in albums)
+      name(album).id: sortableName(name(album).title),
   };
   final up = order == AlbumOrder.titleAscending;
 
   return [...albums]..sort((a, b) {
+    final (idA, idB) = (name(a).id, name(b).id);
     final compared = up
-        ? compareNatural(keys[a.id]!, keys[b.id]!)
-        : compareNatural(keys[b.id]!, keys[a.id]!);
-    return compared != 0 ? compared : a.id.compareTo(b.id);
+        ? compareNatural(keys[idA]!, keys[idB]!)
+        : compareNatural(keys[idB]!, keys[idA]!);
+    return compared != 0 ? compared : idA.compareTo(idB);
   });
 }
 

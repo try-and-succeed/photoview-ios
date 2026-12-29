@@ -731,14 +731,15 @@ query albumsMatching($query: String!, $limitAlbums: Int!) {
 }
 ''';
 
-/// One page of an album for playing it, oldest first, with its sub-albums.
+/// One page of an album for playing it or for showing it with everything
+/// below it, with its sub-albums.
 const playlistAlbumQuery =
     '''
-query playlistAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!) {
+query playlistAlbum(\$albumID: ID!, \$limit: Int!, \$offset: Int!, \$order: Ordering) {
   album(id: \$albumID) {
     id
     media(
-      order: {order_by: "date_shot"}
+      order: \$order
       paginate: {limit: \$limit, offset: \$offset}
     ) {
       ...MediaItem

@@ -9,12 +9,20 @@ import '../l10n/error_messages.dart';
 import '../state/album_playlist.dart';
 import 'fullscreen_gallery.dart';
 
-/// Plays every album the search for [query] finds — all of them, not just
-/// the ones the search limit lets on screen — and their sub-albums.
+/// Plays many albums and everything below them.
 class PlayAlbumsButton extends ConsumerWidget {
-  final String query;
+  /// Set to play every album this search finds — all of them, not just the
+  /// ones the search limit lets on screen.
+  final String? query;
 
-  const PlayAlbumsButton({super.key, required this.query});
+  /// Without a [query]: the album to start from, or null for the library.
+  final String? albumId;
+
+  const PlayAlbumsButton({super.key, required String this.query})
+    : albumId = null;
+
+  const PlayAlbumsButton.below({super.key, required this.albumId})
+    : query = null;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => TextButton.icon(
@@ -32,11 +40,18 @@ class PlayAlbumsButton extends ConsumerWidget {
       context,
       inOrderLabel: l10n.playAlbumsByAlbum,
       nothingToPlay: l10n.playAlbumsNothing,
-      start: (choice) => ref.read(albumPlaylistProvider)(
-        query,
-        content: choice.content,
-        shuffled: choice.shuffled,
-      ),
+      start: (choice) => switch (query) {
+        final query? => ref.read(albumPlaylistProvider)(
+          query,
+          content: choice.content,
+          shuffled: choice.shuffled,
+        ),
+        null => ref.read(belowPlaylistProvider)(
+          albumId,
+          content: choice.content,
+          shuffled: choice.shuffled,
+        ),
+      },
     );
   }
 }

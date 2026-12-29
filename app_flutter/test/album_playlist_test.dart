@@ -7,6 +7,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:photoview/api/client.dart';
+import 'package:photoview/api/media_order.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
 import 'package:photoview/screens/places_screen.dart';
@@ -51,6 +52,7 @@ class _Client extends PhotoviewClient {
     required String albumId,
     required int limit,
     required int offset,
+    MediaOrder order = MediaOrder.dateShotAscending,
   }) async {
     asked.add('$albumId@$offset');
     return switch (albumId) {

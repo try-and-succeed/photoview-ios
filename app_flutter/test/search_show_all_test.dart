@@ -8,6 +8,8 @@ import 'package:photoview/api/session.dart';
 import 'package:photoview/screens/search_screen.dart';
 import 'package:photoview/state/auth.dart';
 import 'package:photoview/state/search_limit.dart';
+import 'package:photoview/widgets/album_grid.dart';
+import 'package:photoview/widgets/media_grid.dart';
 import 'package:photoview/widgets/search_results.dart';
 
 import 'support/localized_app.dart';
@@ -132,6 +134,19 @@ void main() {
       reason: 'nothing left to ask for',
     );
     expect(find.textContaining('Albums · 300'), findsOneWidget);
+  });
+
+  testWidgets('many hits keep to tiles or list as chosen', (tester) async {
+    final client = _CountingSearchClient(available: 300);
+    await _search(tester, client, limitSetting: 0);
+
+    expect(find.byType(AlbumTile), findsWidgets);
+    expect(find.byType(AlbumListRow), findsNothing);
+
+    await tester.tap(find.byType(MediaLayoutButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlbumTile), findsNothing);
+    expect(find.byType(AlbumListRow), findsWidgets);
   });
 
   testWidgets('more than the screen can hold is said as such', (tester) async {

@@ -8,31 +8,12 @@ import 'support/localized_app.dart';
 
 void main() {
   group('planSearchSection', () {
-    test('a handful of results keeps the thumbnail grid', () {
-      for (final count in [1, 12, compactSearchThreshold]) {
-        final plan = planSearchSection(count);
-
-        expect(plan.layout, SearchResultLayout.grid, reason: '$count');
-        expect(plan.shown, count);
-        expect(plan.hasHidden, isFalse);
-      }
-    });
-
-    test('one past the threshold switches to compact rows', () {
-      final plan = planSearchSection(compactSearchThreshold + 1);
-
-      expect(plan.layout, SearchResultLayout.compact);
-      expect(plan.shown, compactSearchThreshold + 1);
-      expect(plan.hasHidden, isFalse);
-    });
-
     test('the ceiling caps what is built and reports the rest', () {
       final plan = planSearchSection(maxRenderedSearchResults + 250);
 
       expect(plan.shown, maxRenderedSearchResults);
       expect(plan.hidden, 250);
       expect(plan.hasHidden, isTrue);
-      expect(plan.layout, SearchResultLayout.compact);
     });
 
     test('exactly at the ceiling nothing is hidden', () {
@@ -67,20 +48,14 @@ void main() {
       expect(plan.shown, 0);
       expect(plan.hidden, 0);
     });
-
-    test('the compact threshold is below the ceiling', () {
-      // Otherwise a capped section would still try to build a grid of 500
-      // thumbnails, which is the case the ceiling exists to prevent.
-      expect(compactSearchThreshold, lessThan(maxRenderedSearchResults));
-    });
   });
 
   group('searchSectionLabel', () {
-    test('adds the count only past the compact threshold', () {
-      expect(searchSectionLabel('Media', compactSearchThreshold), 'Media');
+    test('adds the count only past the threshold', () {
+      expect(searchSectionLabel('Media', searchCountThreshold), 'Media');
       expect(
-        searchSectionLabel('Media', compactSearchThreshold + 1),
-        'Media · ${compactSearchThreshold + 1}',
+        searchSectionLabel('Media', searchCountThreshold + 1),
+        'Media · ${searchCountThreshold + 1}',
       );
     });
 
