@@ -81,7 +81,9 @@ jobs:
     name: Build iOS
     # The iOS build cannot be run on the development machine (Windows), so this
     # job is the only thing that checks it. Unsigned: no certificates needed.
-    runs-on: macos-latest
+    # An Intel runner rather than macos-latest, which is arm64: in December 2026
+    # GitHub had no arm64 Mac free for this job nine times in a row.
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

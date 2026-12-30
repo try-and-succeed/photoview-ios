@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.12.0 (58) — 2026-12-29
+## 1.12.0 (59) — 2026-12-30
 
 ### Added
 
@@ -29,6 +29,8 @@ shows the running version under Settings › Info.
 
 - **Search results keep to tiles or list as chosen.** Above 50 hits the
   search switched to a list of names whatever the setting was.
+- The iOS build check runs on an Intel Mac, since GitHub had no free arm64
+  Mac for it. The app itself is not affected.
 
 ## 1.11.0 (57) — 2026-12-20
 
