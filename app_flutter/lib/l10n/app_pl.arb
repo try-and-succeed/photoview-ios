@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Odczytywanie metadanych…",
   "albumMetadataRefreshDone": "Zaktualizowane multimedia: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Zaktualizowane multimedia: {refreshed}, nieodczytane: {failed}",
-  "albumMetadataRefreshFailed": "Nie udało się odczytać metadanych: {error}"
+  "albumMetadataRefreshFailed": "Nie udało się odczytać metadanych: {error}",
+  "errorAlbumChanging": "Album ciągle zmienia się na serwerze, więc nie można wiarygodnie odczytać listy jego plików. Spróbuj ponownie po zakończeniu skanowania."
 }

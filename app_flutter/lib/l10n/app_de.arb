@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Lese Metadaten…",
   "albumMetadataRefreshDone": "{refreshed} Medien aktualisiert",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} Medien aktualisiert, {failed} konnten nicht gelesen werden",
-  "albumMetadataRefreshFailed": "Einlesen der Metadaten fehlgeschlagen: {error}"
+  "albumMetadataRefreshFailed": "Einlesen der Metadaten fehlgeschlagen: {error}",
+  "errorAlbumChanging": "Das Album ändert sich auf dem Server laufend, deshalb lassen sich seine Dateien nicht zuverlässig auflisten. Versuche es erneut, wenn der Scan fertig ist."
 }

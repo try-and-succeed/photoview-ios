@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Læser metadata…",
   "albumMetadataRefreshDone": "{refreshed} medier opdateret",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} medier opdateret, {failed} kunne ikke læses",
-  "albumMetadataRefreshFailed": "Indlæsning af metadata mislykkedes: {error}"
+  "albumMetadataRefreshFailed": "Indlæsning af metadata mislykkedes: {error}",
+  "errorAlbumChanging": "Albummet ændrer sig hele tiden på serveren, så dets filer kan ikke vises pålideligt. Prøv igen, når scanningen er færdig."
 }

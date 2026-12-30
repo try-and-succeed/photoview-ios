@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Lettura dei metadati…",
   "albumMetadataRefreshDone": "Media aggiornati: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Media aggiornati: {refreshed}, non leggibili: {failed}",
-  "albumMetadataRefreshFailed": "Lettura dei metadati non riuscita: {error}"
+  "albumMetadataRefreshFailed": "Lettura dei metadati non riuscita: {error}",
+  "errorAlbumChanging": "L'album continua a cambiare sul server, quindi i suoi file non possono essere elencati in modo affidabile. Riprova quando la scansione è terminata."
 }

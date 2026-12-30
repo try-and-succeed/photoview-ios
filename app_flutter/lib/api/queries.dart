@@ -117,12 +117,19 @@ $_albumItemFragment
 
 /// An album's files for copying them onto the phone: no thumbnails, but the
 /// address and size of every original, and the sub-albums by name.
+///
+/// Ordered by id, which no two files share: without an order, or with files
+/// that tie in it, the server's database may answer two pages differently,
+/// and a file skipped between them would count as gone from the server.
 const syncAlbumQuery = r'''
 query syncAlbum($albumID: ID!, $limit: Int!, $offset: Int!) {
   album(id: $albumID) {
     id
     title
-    media(paginate: {limit: $limit, offset: $offset}) {
+    media(
+      order: {order_by: "id", order_direction: ASC}
+      paginate: {limit: $limit, offset: $offset}
+    ) {
       id
       type
       title

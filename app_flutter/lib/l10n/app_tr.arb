@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Meta veriler okunuyor…",
   "albumMetadataRefreshDone": "Güncellenen medya: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Güncellenen medya: {refreshed}, okunamayan: {failed}",
-  "albumMetadataRefreshFailed": "Meta veriler okunamadı: {error}"
+  "albumMetadataRefreshFailed": "Meta veriler okunamadı: {error}",
+  "errorAlbumChanging": "Albüm sunucuda sürekli değişiyor, bu yüzden dosyaları güvenilir şekilde listelenemiyor. Tarama bitince yeniden deneyin."
 }

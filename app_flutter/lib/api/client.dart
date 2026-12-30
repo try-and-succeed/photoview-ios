@@ -42,6 +42,7 @@ enum ApiProblem {
   invalidMapJson,
   invalidMapShape,
   scanRefused,
+  albumChanging,
 }
 
 class ApiException implements Exception {

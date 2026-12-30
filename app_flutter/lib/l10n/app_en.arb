@@ -2377,5 +2377,9 @@
         "type": "String"
       }
     }
+  },
+  "errorAlbumChanging": "The album keeps changing on the server, so its files cannot be listed reliably. Try again when the scan is finished.",
+  "@errorAlbumChanging": {
+    "description": "The album kept changing on the server while the app read its files, after several tries."
   }
 }

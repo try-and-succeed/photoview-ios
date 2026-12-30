@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Leyendo metadatos…",
   "albumMetadataRefreshDone": "Archivos actualizados: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Archivos actualizados: {refreshed}; no se pudieron leer: {failed}",
-  "albumMetadataRefreshFailed": "No se pudieron leer los metadatos: {error}"
+  "albumMetadataRefreshFailed": "No se pudieron leer los metadatos: {error}",
+  "errorAlbumChanging": "El álbum cambia continuamente en el servidor, por lo que sus archivos no se pueden listar de forma fiable. Inténtalo de nuevo cuando termine el escaneo."
 }

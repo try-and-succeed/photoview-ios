@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "メタデータを読み込み中…",
   "albumMetadataRefreshDone": "{refreshed} 件のメディアを更新しました",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} 件のメディアを更新しました。{failed} 件は読み込めませんでした",
-  "albumMetadataRefreshFailed": "メタデータを読み込めませんでした: {error}"
+  "albumMetadataRefreshFailed": "メタデータを読み込めませんでした: {error}",
+  "errorAlbumChanging": "サーバー上のアルバムが変更され続けているため、ファイルを正確に一覧できません。スキャンが終わってからもう一度お試しください。"
 }

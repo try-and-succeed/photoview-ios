@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Lendo metadados…",
   "albumMetadataRefreshDone": "Mídias atualizadas: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Mídias atualizadas: {refreshed}, não lidas: {failed}",
-  "albumMetadataRefreshFailed": "Falha ao ler os metadados: {error}"
+  "albumMetadataRefreshFailed": "Falha ao ler os metadados: {error}",
+  "errorAlbumChanging": "O álbum está sempre a mudar no servidor, pelo que não é possível listar os seus ficheiros de forma fiável. Tente novamente quando a análise terminar."
 }

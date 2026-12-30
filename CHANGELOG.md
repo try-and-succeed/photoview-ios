@@ -7,6 +7,17 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.13.1 (61) — 2026-12-30
+
+### Fixed
+
+- **Copying to the phone no longer proposes files for deletion that the server
+  still has.** Albums with more than 500 files are read in several pages, and
+  a change on the server in between could make files drop out of the list.
+  The app now asks for a fixed order, notices when the album changed and
+  reads it again; if it keeps changing, it says so instead of going on with
+  a list that has holes.
+
 ## 1.13.0 (60) — 2026-12-30
 
 ### Added

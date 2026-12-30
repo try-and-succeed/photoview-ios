@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Metadata lezen…",
   "albumMetadataRefreshDone": "{refreshed} media bijgewerkt",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} media bijgewerkt, {failed} konden niet worden gelezen",
-  "albumMetadataRefreshFailed": "Inlezen van metadata mislukt: {error}"
+  "albumMetadataRefreshFailed": "Inlezen van metadata mislukt: {error}",
+  "errorAlbumChanging": "Het album verandert steeds op de server, waardoor de bestanden niet betrouwbaar kunnen worden opgesomd. Probeer het opnieuw als de scan klaar is."
 }

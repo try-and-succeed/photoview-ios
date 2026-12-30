@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Metadatuak irakurtzen…",
   "albumMetadataRefreshDone": "Eguneratutako elementuak: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Eguneratutako elementuak: {refreshed}; irakurri ezin izan direnak: {failed}",
-  "albumMetadataRefreshFailed": "Ezin izan dira metadatuak irakurri: {error}"
+  "albumMetadataRefreshFailed": "Ezin izan dira metadatuak irakurri: {error}",
+  "errorAlbumChanging": "Albuma etengabe aldatzen ari da zerbitzarian, eta ezin dira haren fitxategiak modu fidagarrian zerrendatu. Saiatu berriro eskaneatzea amaitzean."
 }

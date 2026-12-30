@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Чтение метаданных…",
   "albumMetadataRefreshDone": "Обновлено медиафайлов: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Обновлено медиафайлов: {refreshed}, не удалось прочитать: {failed}",
-  "albumMetadataRefreshFailed": "Не удалось прочитать метаданные: {error}"
+  "albumMetadataRefreshFailed": "Не удалось прочитать метаданные: {error}",
+  "errorAlbumChanging": "Альбом постоянно меняется на сервере, поэтому список его файлов нельзя получить надёжно. Повторите попытку после завершения сканирования."
 }

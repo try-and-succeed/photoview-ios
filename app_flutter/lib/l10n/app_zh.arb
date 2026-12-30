@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "正在读取元数据…",
   "albumMetadataRefreshDone": "已更新 {refreshed} 个媒体",
   "albumMetadataRefreshDoneWithFailures": "已更新 {refreshed} 个媒体，{failed} 个无法读取",
-  "albumMetadataRefreshFailed": "读取元数据失败：{error}"
+  "albumMetadataRefreshFailed": "读取元数据失败：{error}",
+  "errorAlbumChanging": "相册在服务器上不断变化，无法可靠地列出其中的文件。请在扫描完成后重试。"
 }

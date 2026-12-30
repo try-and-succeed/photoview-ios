@@ -428,5 +428,6 @@
   "albumMetadataRefreshRunning": "Lecture des métadonnées…",
   "albumMetadataRefreshDone": "Médias mis à jour : {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Médias mis à jour : {refreshed}, illisibles : {failed}",
-  "albumMetadataRefreshFailed": "Échec de la lecture des métadonnées : {error}"
+  "albumMetadataRefreshFailed": "Échec de la lecture des métadonnées : {error}",
+  "errorAlbumChanging": "L'album change sans cesse sur le serveur, ses fichiers ne peuvent donc pas être listés de façon fiable. Réessayez une fois l'analyse terminée."
 }
