@@ -232,6 +232,51 @@ void main() {
       expect(albumDownloadPath('4/../1'), '/api/download/album/4%2F..%2F1/original');
     });
 
+    // The smallest complete ZIP: an end record and nothing before it.
+    final endRecord = [0x50, 0x4B, 5, 6, ...List.filled(18, 0)];
+
+    Future<File> download(List<int> bytes) =>
+        fetcherWith((_, _) async => respond(200, [bytes])).fetchAlbumZip(
+          _session,
+          albumId: '4',
+          fileName: 'Rom.zip',
+        );
+
+    test('takes a complete ZIP, with a comment at its end or without', () async {
+      final plain = [80, 75, 3, 4, 1, 2, 3, ...endRecord];
+      expect((await download(plain)).readAsBytesSync(), plain);
+
+      final commented = [...plain]..[plain.length - 2] = 2;
+      expect(
+        (await download([...commented, 104, 105])).lengthSync(),
+        plain.length + 2,
+      );
+    });
+
+    test('refuses a ZIP the server broke off, and keeps nothing of it', () async {
+      // An original the server cannot read ends the archive partway, after it
+      // has already answered 200: the error text follows and the end record
+      // is never written.
+      for (final bytes in [
+        [80, 75, 3, 4, 1, 2, 3, ...utf8.encode('internal server error')],
+        <int>[],
+        // An end record that is not at the end, as of a ZIP inside the album.
+        [80, 75, 3, 4, ...endRecord, ...utf8.encode('internal server error')],
+      ]) {
+        await expectLater(
+          download(bytes),
+          throwsA(
+            isA<ApiException>().having(
+              (e) => e.problem,
+              'problem',
+              ApiProblem.archiveBroken,
+            ),
+          ),
+        );
+      }
+      expect(temp.listSync(recursive: true).whereType<File>(), isEmpty);
+    });
+
     test('names the ZIP after the album', () {
       expect(albumZipFileName('Screenshots'), 'Screenshots.zip');
       expect(albumZipFileName('Urlaub 2024/Rom'), 'Urlaub 2024_Rom.zip');

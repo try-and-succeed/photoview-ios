@@ -431,5 +431,6 @@
   "albumMetadataRefreshFailed": "Échec de la lecture des métadonnées : {error}",
   "errorAlbumChanging": "L'album change sans cesse sur le serveur, ses fichiers ne peuvent donc pas être listés de façon fiable. Réessayez une fois l'analyse terminée.",
   "welcomeResetStorage": "Réinitialiser les données enregistrées",
-  "welcomeResetStorageBody": "Les serveurs, connexions, certificats acceptés et réglages enregistrés seront supprimés de ce téléphone. Les photos sur le serveur ne sont pas concernées. Si le téléphone vient de démarrer, attendez un instant et réessayez d'abord."
+  "welcomeResetStorageBody": "Les serveurs, connexions, certificats acceptés et réglages enregistrés seront supprimés de ce téléphone. Les photos sur le serveur ne sont pas concernées. Si le téléphone vient de démarrer, attendez un instant et réessayez d'abord.",
+  "errorAlbumArchiveBroken": "Le serveur a envoyé une archive incomplète. Il n'a probablement pas pu lire l'un des originaux. Rien n'a été enregistré."
 }

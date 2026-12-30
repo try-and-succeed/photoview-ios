@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.1 (65) — 2026-12-30
+## 1.13.1 (66) — 2026-12-30
 
 ### Fixed
 
@@ -32,6 +32,9 @@ shows the running version under Settings › Info.
   blurred, without details or downloads, until the next sign-in; now it is
   asked for again the next time it is opened. The info sheet and videos
   offer a retry.
+- **An incomplete album ZIP is no longer reported as saved.** If the server
+  cannot read one of the originals, it breaks the archive off without an
+  error. The app now notices, says so and saves nothing.
 
 ## 1.13.0 (60) — 2026-12-30
 

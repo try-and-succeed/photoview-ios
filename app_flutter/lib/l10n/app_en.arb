@@ -2389,5 +2389,9 @@
   "welcomeResetStorageBody": "This removes the saved servers, sign-ins, accepted certificates and settings from this phone. Photos on the server are not affected. If the phone has only just started, wait a moment and try again first.",
   "@welcomeResetStorageBody": {
     "description": "Asked before deleting everything the app has stored in the phone's secure storage."
+  },
+  "errorAlbumArchiveBroken": "The server sent an incomplete archive. It probably could not read one of the originals. Nothing was saved.",
+  "@errorAlbumArchiveBroken": {
+    "description": "The ZIP of an album ended early: the server stopped partway, usually because it could not read one of the originals. Nothing was saved."
   }
 }

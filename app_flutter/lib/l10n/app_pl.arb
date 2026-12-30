@@ -431,5 +431,6 @@
   "albumMetadataRefreshFailed": "Nie udało się odczytać metadanych: {error}",
   "errorAlbumChanging": "Album ciągle zmienia się na serwerze, więc nie można wiarygodnie odczytać listy jego plików. Spróbuj ponownie po zakończeniu skanowania.",
   "welcomeResetStorage": "Zresetuj zapisane dane",
-  "welcomeResetStorageBody": "Spowoduje to usunięcie z tego telefonu zapisanych serwerów, logowań, zaakceptowanych certyfikatów i ustawień. Zdjęcia na serwerze pozostaną nienaruszone. Jeśli telefon dopiero się uruchomił, najpierw odczekaj chwilę i spróbuj ponownie."
+  "welcomeResetStorageBody": "Spowoduje to usunięcie z tego telefonu zapisanych serwerów, logowań, zaakceptowanych certyfikatów i ustawień. Zdjęcia na serwerze pozostaną nienaruszone. Jeśli telefon dopiero się uruchomił, najpierw odczekaj chwilę i spróbuj ponownie.",
+  "errorAlbumArchiveBroken": "Serwer wysłał niekompletne archiwum. Prawdopodobnie nie mógł odczytać jednego z oryginałów. Nic nie zapisano."
 }

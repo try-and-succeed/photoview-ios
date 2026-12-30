@@ -431,5 +431,6 @@
   "albumMetadataRefreshFailed": "讀取中繼資料失敗：{error}",
   "errorAlbumChanging": "相簿在伺服器上不斷變更，無法可靠地列出其中的檔案。請在掃描完成後再試一次。",
   "welcomeResetStorage": "重設已儲存的資料",
-  "welcomeResetStorageBody": "這會從此手機移除已儲存的伺服器、登入、已接受的憑證和設定。伺服器上的相片不受影響。如果手機剛剛啟動，請先稍候再試一次。"
+  "welcomeResetStorageBody": "這會從此手機移除已儲存的伺服器、登入、已接受的憑證和設定。伺服器上的相片不受影響。如果手機剛剛啟動，請先稍候再試一次。",
+  "errorAlbumArchiveBroken": "伺服器傳送的壓縮檔不完整，可能是無法讀取其中一個原始檔案。未儲存任何內容。"
 }
