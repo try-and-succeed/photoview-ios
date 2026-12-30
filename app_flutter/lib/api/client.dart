@@ -118,6 +118,11 @@ const reclassifyTimeout = Duration(minutes: 5);
 /// either — a second run costs the same time again.
 const refreshAlbumMetadataTimeout = Duration(minutes: 15);
 
+/// Starting a scan is answered only once the server has gone through the
+/// album's folders and queued what it found, which for a whole library takes
+/// minutes. Giving up before that reports a failure while the scan starts.
+const scanAlbumTimeout = Duration(minutes: 5);
+
 /// What reading an album's metadata again came to.
 typedef MetadataRefresh = ({int refreshed, int failed});
 
@@ -1275,7 +1280,7 @@ class PhotoviewClient {
   /// Goes through [_mutate], so it is never retried automatically: the server
   /// deduplicates queued albums, but a repeated request still runs to
   /// completion, and a timeout says nothing about whether the first one was
-  /// accepted.
+  /// accepted. Waits for [scanAlbumTimeout].
   ///
   /// [onlyNewSubAlbums] scans the album's own media and takes in only the
   /// direct sub-directories that are not albums yet; only a server with
@@ -1287,6 +1292,7 @@ class PhotoviewClient {
     final data = await _mutate(
       onlyNewSubAlbums ? scanAlbumNewSubAlbumsMutation : scanAlbumMutation,
       {'albumId': albumId},
+      scanAlbumTimeout,
     );
     final result = data['scanAlbum'] as Map<String, dynamic>?;
 

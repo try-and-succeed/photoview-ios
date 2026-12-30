@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.1 (67) — 2026-12-30
+## 1.13.1 (68) — 2026-12-30
 
 ### Fixed
 
@@ -37,6 +37,9 @@ shows the running version under Settings › Info.
   error. The app now notices, says so and saves nothing.
 - **iPhone: "Save Image" in the share sheet** asks for access to the photo
   library, for which the app gave no reason. iOS ends an app for that.
+- **Starting a scan of a large library no longer reports a failure while the
+  scan runs.** The app waits up to five minutes for the server, which
+  answers only after going through the folders, instead of one.
 
 ## 1.13.0 (60) — 2026-12-30
 
