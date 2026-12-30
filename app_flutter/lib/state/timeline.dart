@@ -84,6 +84,18 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
     with StaleResponseGuard {
   final List<TimelineMedia> _loaded = [];
 
+  /// Where the next page starts. Counts what the server sent, which can be
+  /// more than [_loaded] holds: see [_append].
+  var _offset = 0;
+
+  /// Adds [page] without the media already there: one added on the server
+  /// meanwhile moves the others down, and some then come again.
+  void _append(List<TimelineMedia> page) {
+    _offset += page.length;
+    final known = {for (final item in _loaded) item.media.id};
+    _loaded.addAll(page.where((item) => known.add(item.media.id)));
+  }
+
   @override
   Future<TimelineData> build() async {
     beginGeneration(ref);
@@ -94,6 +106,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
     final bound = timelineBoundFor(ref.watch(timelineFromDayProvider));
 
     _loaded.clear();
+    _offset = 0;
     final page = await ref.guarded(
       (c) => c.timeline(limit: _pageSize, offset: 0, fromDate: bound),
     );
@@ -109,7 +122,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
         hasMore: page.length >= _pageSize,
       );
     }
-    _loaded.addAll(page);
+    _append(page);
 
     return TimelineData(
       groups: groupTimeline(_loaded),
@@ -119,6 +132,10 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
   }
 
   Future<void> loadMore() async {
+    // Not during a refresh: [_loaded] is empty then, and the page would be
+    // the first one a second time.
+    if (state.isLoading) return;
+
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.loadingMore) return;
 
@@ -129,7 +146,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
       final page = await ref.guardedRead(
         (c) => c.timeline(
           limit: _pageSize,
-          offset: _loaded.length,
+          offset: _offset,
           // Read rather than watched: this runs from a scroll, not a build,
           // and the day in force is the one this list was built from.
           fromDate: timelineBoundFor(ref.read(timelineFromDayProvider)),
@@ -140,7 +157,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
       // late page appended here would corrupt the accumulated timeline even if
       // the state assignment were skipped.
       if (movedOn(generation)) return;
-      _loaded.addAll(page);
+      _append(page);
 
       state = AsyncData(
         TimelineData(

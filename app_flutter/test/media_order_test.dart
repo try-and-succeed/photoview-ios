@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +38,9 @@ class _PagedClient extends PhotoviewClient {
 
   final requests = <({int offset, MediaOrder order})>[];
 
+  /// Holds the answers to requests made from now on.
+  Future<void>? hold;
+
   @override
   Future<AlbumPage> album({
     required String albumId,
@@ -44,6 +49,7 @@ class _PagedClient extends PhotoviewClient {
     MediaOrder order = MediaOrder.dateShotAscending,
   }) async {
     requests.add((offset: offset, order: order));
+    await hold;
     final start = repeatAtEdge && offset > 0 ? offset - 1 : offset;
     final end = (start + limit).clamp(0, size);
     return AlbumPage(
@@ -115,6 +121,23 @@ void main() {
       await FlutterSecureStorage().read(key: 'media-order'),
       'dateShotDescending',
     );
+  });
+
+  test('scrolling during a refresh adds no page to the old list', () async {
+    final client = await open(600);
+    await container.read(albumProvider('7').future);
+
+    final answers = Completer<void>();
+    client.hold = answers.future;
+    container.invalidate(albumProvider('7'));
+    final refreshed = container.read(albumProvider('7').future);
+    final loading = container.read(albumProvider('7').notifier).loadMore();
+    answers.complete();
+    await refreshed;
+    await loading;
+
+    expect([for (final r in client.requests) r.offset], [0, 0]);
+    expect(container.read(albumProvider('7')).value!.media, hasLength(200));
   });
 
   test('a photo that comes again across a page edge shows once', () async {

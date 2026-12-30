@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.1 (62) — 2026-12-30
+## 1.13.1 (63) — 2026-12-30
 
 ### Fixed
 
@@ -22,6 +22,9 @@ shows the running version under Settings › Info.
   backup restored nothing could be saved any more. The app no longer takes
   part in the backup. If the phone's secure storage cannot be read all the
   same, the sign-in screen offers to reset it after asking.
+- **Scrolling on while a list is being refreshed no longer mixes old and
+  new.** The timeline could show photos twice, and an album could go back to
+  its old content.
 
 ## 1.13.0 (60) — 2026-12-30
 

@@ -477,6 +477,10 @@ class AlbumNotifier extends FamilyAsyncNotifier<AlbumData, String>
   }
 
   Future<void> loadMore() async {
+    // Not during a refresh: the page would be added to the old list, and that
+    // put in place of the new one.
+    if (state.isLoading) return;
+
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.loadingMore) return;
 
