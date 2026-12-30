@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.1 (61) — 2026-12-30
+## 1.13.1 (62) — 2026-12-30
 
 ### Fixed
 
@@ -17,6 +17,11 @@ shows the running version under Settings › Info.
   The app now asks for a fixed order, notices when the album changed and
   reads it again; if it keeps changing, it says so instead of going on with
   a list that has holes.
+- **Signing in works after moving to a new phone.** Android backed up the
+  saved sign-ins, but not the key they are encrypted with, and with such a
+  backup restored nothing could be saved any more. The app no longer takes
+  part in the backup. If the phone's secure storage cannot be read all the
+  same, the sign-in screen offers to reset it after asking.
 
 ## 1.13.0 (60) — 2026-12-30
 

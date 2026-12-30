@@ -429,5 +429,7 @@
   "albumMetadataRefreshDone": "已更新 {refreshed} 个媒体",
   "albumMetadataRefreshDoneWithFailures": "已更新 {refreshed} 个媒体，{failed} 个无法读取",
   "albumMetadataRefreshFailed": "读取元数据失败：{error}",
-  "errorAlbumChanging": "相册在服务器上不断变化，无法可靠地列出其中的文件。请在扫描完成后重试。"
+  "errorAlbumChanging": "相册在服务器上不断变化，无法可靠地列出其中的文件。请在扫描完成后重试。",
+  "welcomeResetStorage": "重置已保存的数据",
+  "welcomeResetStorageBody": "这将从此手机中移除已保存的服务器、登录、已接受的证书和设置。服务器上的照片不受影响。如果手机刚刚启动，请先稍等片刻再重试。"
 }

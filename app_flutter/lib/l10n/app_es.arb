@@ -429,5 +429,7 @@
   "albumMetadataRefreshDone": "Archivos actualizados: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Archivos actualizados: {refreshed}; no se pudieron leer: {failed}",
   "albumMetadataRefreshFailed": "No se pudieron leer los metadatos: {error}",
-  "errorAlbumChanging": "El álbum cambia continuamente en el servidor, por lo que sus archivos no se pueden listar de forma fiable. Inténtalo de nuevo cuando termine el escaneo."
+  "errorAlbumChanging": "El álbum cambia continuamente en el servidor, por lo que sus archivos no se pueden listar de forma fiable. Inténtalo de nuevo cuando termine el escaneo.",
+  "welcomeResetStorage": "Restablecer datos guardados",
+  "welcomeResetStorageBody": "Se eliminarán de este teléfono los servidores, inicios de sesión, certificados aceptados y ajustes guardados. Las fotos del servidor no se ven afectadas. Si el teléfono acaba de encenderse, espera un momento e inténtalo de nuevo primero."
 }

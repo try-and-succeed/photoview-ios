@@ -429,5 +429,7 @@
   "albumMetadataRefreshDone": "Güncellenen medya: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Güncellenen medya: {refreshed}, okunamayan: {failed}",
   "albumMetadataRefreshFailed": "Meta veriler okunamadı: {error}",
-  "errorAlbumChanging": "Albüm sunucuda sürekli değişiyor, bu yüzden dosyaları güvenilir şekilde listelenemiyor. Tarama bitince yeniden deneyin."
+  "errorAlbumChanging": "Albüm sunucuda sürekli değişiyor, bu yüzden dosyaları güvenilir şekilde listelenemiyor. Tarama bitince yeniden deneyin.",
+  "welcomeResetStorage": "Kayıtlı verileri sıfırla",
+  "welcomeResetStorageBody": "Kayıtlı sunucular, oturumlar, kabul edilen sertifikalar ve ayarlar bu telefondan kaldırılır. Sunucudaki fotoğraflar etkilenmez. Telefon yeni açıldıysa önce biraz bekleyip yeniden deneyin."
 }

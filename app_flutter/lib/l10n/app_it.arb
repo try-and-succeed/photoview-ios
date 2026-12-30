@@ -429,5 +429,7 @@
   "albumMetadataRefreshDone": "Media aggiornati: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Media aggiornati: {refreshed}, non leggibili: {failed}",
   "albumMetadataRefreshFailed": "Lettura dei metadati non riuscita: {error}",
-  "errorAlbumChanging": "L'album continua a cambiare sul server, quindi i suoi file non possono essere elencati in modo affidabile. Riprova quando la scansione è terminata."
+  "errorAlbumChanging": "L'album continua a cambiare sul server, quindi i suoi file non possono essere elencati in modo affidabile. Riprova quando la scansione è terminata.",
+  "welcomeResetStorage": "Reimposta i dati salvati",
+  "welcomeResetStorageBody": "Da questo telefono verranno rimossi i server, gli accessi, i certificati accettati e le impostazioni salvati. Le foto sul server non vengono toccate. Se il telefono è appena stato acceso, attendi un momento e prima riprova."
 }

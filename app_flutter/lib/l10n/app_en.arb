@@ -2381,5 +2381,13 @@
   "errorAlbumChanging": "The album keeps changing on the server, so its files cannot be listed reliably. Try again when the scan is finished.",
   "@errorAlbumChanging": {
     "description": "The album kept changing on the server while the app read its files, after several tries."
+  },
+  "welcomeResetStorage": "Reset saved data",
+  "@welcomeResetStorage": {
+    "description": "Button on the sign-in screen, and in the question it opens, when the phone's secure storage cannot be read. Deletes everything the app has stored."
+  },
+  "welcomeResetStorageBody": "This removes the saved servers, sign-ins, accepted certificates and settings from this phone. Photos on the server are not affected. If the phone has only just started, wait a moment and try again first.",
+  "@welcomeResetStorageBody": {
+    "description": "Asked before deleting everything the app has stored in the phone's secure storage."
   }
 }

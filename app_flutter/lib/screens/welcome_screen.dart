@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/client.dart';
+import '../api/secure_storage.dart';
 import '../api/session.dart';
 import '../api/trusted_certificates.dart';
 import '../l10n/app_localizations.dart';
@@ -30,6 +31,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _connecting = false;
   bool _addingServer = false;
   String? _error;
+
+  /// Whether [_error] is the phone's secure storage failing, which offers to
+  /// reset it.
+  bool _storageFailed = false;
 
   /// Set once the fields have been filled from an expired session, so a later
   /// rebuild does not overwrite what the user has typed since.
@@ -65,6 +70,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     setState(() {
       _connecting = true;
       _error = null;
+      _storageFailed = false;
     });
 
     try {
@@ -85,6 +91,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     setState(() {
       _addingServer = false;
       _error = null;
+      _storageFailed = false;
     });
   }
 
@@ -96,6 +103,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     setState(() {
       _addingServer = true;
       _error = null;
+      _storageFailed = false;
       _instance.text = server.instanceUrl.toString();
       _username.text = server.username;
       _password.clear();
@@ -110,6 +118,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     setState(() {
       _connecting = true;
       _error = null;
+      _storageFailed = false;
     });
 
     try {
@@ -215,10 +224,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       return;
     }
 
-    await ref.read(trustedCertificatesProvider).trust(certificate);
-    ref.read(tlsTrustGenerationProvider.notifier).state++;
-
     try {
+      await ref.read(trustedCertificatesProvider).trust(certificate);
+      ref.read(tlsTrustGenerationProvider.notifier).state++;
       await _login();
     } catch (error) {
       _showError(error);
@@ -227,9 +235,48 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   void _showError(Object error) {
     if (!mounted) return;
-    setState(
-      () => _error = describeError(error, AppLocalizations.of(context)),
+    setState(() {
+      _error = describeError(error, AppLocalizations.of(context));
+      _storageFailed = error is StorageUnavailable;
+    });
+  }
+
+  /// Empties the phone's secure storage once the user agreed, then signs in
+  /// again. Without it, storage whose key is lost lets nobody sign in until
+  /// the app's data is deleted in the system settings.
+  Future<void> _resetStorage() async {
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.welcomeResetStorage),
+        content: SingleChildScrollView(
+          child: Text(l10n.welcomeResetStorageBody),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.welcomeResetStorage),
+          ),
+        ],
+      ),
     );
+    if (confirmed != true || !mounted) return;
+
+    try {
+      // It may have been a passing failure, and what is stored still good.
+      if (!await secureStorageWorks()) await resetSecureStorage();
+    } catch (error) {
+      _showError(StorageUnavailable(error));
+      return;
+    }
+    if (!mounted) return;
+    ref.invalidate(savedServersProvider);
+    await _connect();
   }
 
   @override
@@ -324,6 +371,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    if (_storageFailed && showForm) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        onPressed: _connecting ? null : _resetStorage,
+                        child: Text(l10n.welcomeResetStorage),
+                      ),
+                    ],
                   ],
                 ],
               ),
