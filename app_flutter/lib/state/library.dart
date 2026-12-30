@@ -299,9 +299,21 @@ final clusterMediaProvider = FutureProvider.family<List<MediaItem>, String>(
   ),
 );
 
-final mediaDetailsProvider = FutureProvider.family<MediaDetails, String>(
-  (ref, mediaId) => ref.guarded((c) => c.mediaDetails(mediaId)),
-);
+/// Kept once they are there, so paging back to a photo asks nothing. A failure
+/// is not: it lasts only as long as something shows it, and the next look at
+/// the photo asks again.
+final mediaDetailsProvider = FutureProvider.autoDispose
+    .family<MediaDetails, String>((ref, mediaId) async {
+      // From the start rather than on success: sharing waits for the answer
+      // without watching, and would otherwise lose it under way.
+      final kept = ref.keepAlive();
+      try {
+        return await ref.guarded((c) => c.mediaDetails(mediaId));
+      } catch (_) {
+        kept.close();
+        rethrow;
+      }
+    });
 
 /// Who is on a photo. Auto-disposed: asked for only while the gallery shows
 /// the faces, and stale the moment any face moves.

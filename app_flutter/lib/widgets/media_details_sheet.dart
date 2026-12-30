@@ -80,7 +80,8 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
-              details.valueOrNull?.title ?? l10n.loading,
+              details.valueOrNull?.title ??
+                  (details.hasError ? _item.title : l10n.loading),
               style: Theme.of(context).textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
@@ -118,6 +119,13 @@ class _MediaDetailsSheetState extends ConsumerState<MediaDetailsSheet> {
                   l10n.mediaDetailsFailed(describeError(error, l10n)),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+              Center(
+                child: FilledButton.tonal(
+                  onPressed: () =>
+                      ref.invalidate(mediaDetailsProvider(_item.id)),
+                  child: Text(l10n.actionRetry),
                 ),
               ),
             ],

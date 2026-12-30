@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.1 (64) — 2026-12-30
+## 1.13.1 (65) — 2026-12-30
 
 ### Fixed
 
@@ -28,6 +28,10 @@ shows the running version under Settings › Info.
 - **A short network failure while scrolling no longer throws the list away.**
   Timeline, albums, people and the photos to review keep what is loaded and
   show the reason at the end, with a retry that goes on from there.
+- **A photo opened during a short network failure recovers.** It used to stay
+  blurred, without details or downloads, until the next sign-in; now it is
+  asked for again the next time it is opened. The info sheet and videos
+  offer a retry.
 
 ## 1.13.0 (60) — 2026-12-30
 
