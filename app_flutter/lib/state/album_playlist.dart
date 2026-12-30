@@ -6,7 +6,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/client.dart';
 import '../api/models.dart';
+import 'album_order.dart';
 import 'auth.dart';
+import 'library.dart';
+import 'media_order.dart';
 
 /// What of the albums is played.
 enum PlayContent {
@@ -117,16 +120,7 @@ typedef PlaylistLoader =
 /// Starts loading the media of every album a search finds.
 final albumPlaylistProvider = Provider<PlaylistLoader>(
   (ref) => (query, {required content, required shuffled}) {
-    // One client throughout: ids of one account mean nothing to the next.
-    final client = ref.requireClient;
-
-    Future<T> guarded<T>(Future<T> Function(PhotoviewClient c) run) =>
-        ref.guardedRead((current) {
-          if (!identical(current, client)) {
-            throw StateError('The account changed while loading');
-          }
-          return run(client);
-        });
+    final guarded = _onOneAccount(ref);
 
     late final AlbumPlaylist playlist;
     return playlist = AlbumPlaylist(
@@ -234,37 +228,175 @@ Stream<List<MediaItem>> searchedAlbumMedia({
   final found = [...await findAlbums()]
     ..sort((a, b) => _comparePaths(a.path, b.path));
 
-  final visited = <String>{};
-  // A page can repeat an item when two share a date across its edge.
-  final played = <String>{};
+  yield* _mediaOf(
+    AlbumWalk(
+      [for (final album in found) AlbumRef(id: album.id, title: album.title)],
+      fetchPage: fetchPage,
+      arrange: (albums) =>
+          [...albums]..sort((a, b) => _comparePaths(a.title, b.title)),
+    ),
+    content,
+  );
+}
 
-  // A stack rather than recursion, the next album last.
-  final waiting = [for (final album in found.reversed) album.id];
-
-  while (waiting.isNotEmpty) {
-    final albumId = waiting.removeLast();
-    if (!visited.add(albumId)) continue;
-
-    var offset = 0;
-    while (true) {
-      final page = await fetchPage(albumId, offset);
-
-      if (offset == 0) {
-        final below = [...page.subAlbums]
-          ..sort((a, b) => _comparePaths(a.title, b.title));
-        waiting.addAll(below.reversed.map((album) => album.id));
-      }
-
-      // Also when nothing is left of it: a cancelled stream ends here.
-      yield [
-        for (final item in page.media)
-          if (content.includes(item) && played.add(item.id)) item,
-      ];
-
-      if (page.media.length < playlistPageSize) break;
-      offset += page.media.length;
-    }
+Stream<List<MediaItem>> _mediaOf(AlbumWalk walk, PlayContent content) async* {
+  while (true) {
+    final page = await walk.next();
+    if (page == null) return;
+    // Also when nothing is left of it: a cancelled stream ends here.
+    yield [
+      for (final item in page.media)
+        if (content.includes(item)) item,
+    ];
   }
+}
+
+/// Goes through albums and everything below them, a page at a time: an
+/// album's own media first, then each of its sub-albums. Every album and
+/// every item comes once.
+class AlbumWalk {
+  final Future<PlaylistPage> Function(String albumId, int offset) fetchPage;
+
+  /// Puts the sub-albums of one album in order.
+  final List<AlbumRef> Function(List<AlbumRef> albums) arrange;
+
+  /// A stack rather than recursion, the next album last.
+  final List<AlbumRef> _waiting;
+  final _visited = <String>{};
+
+  /// A page can repeat an item when two share a date across its edge.
+  final _seen = <String>{};
+
+  /// The album whose pages are being read, and how far.
+  AlbumRef? _current;
+  var _offset = 0;
+
+  AlbumWalk(
+    List<AlbumRef> albums, {
+    required this.fetchPage,
+    required this.arrange,
+  }) : _waiting = [...albums.reversed];
+
+  bool get isDone =>
+      _current == null && _waiting.every((a) => _visited.contains(a.id));
+
+  /// The next page, possibly without media, or null at the end.
+  ///
+  /// A failure changes nothing, so calling again asks for the same page.
+  Future<({AlbumRef album, List<MediaItem> media})?> next() async {
+    while (_current == null) {
+      if (_waiting.isEmpty) return null;
+      final album = _waiting.removeLast();
+      if (_visited.add(album.id)) _current = album;
+    }
+
+    final album = _current!;
+    final page = await fetchPage(album.id, _offset);
+
+    if (_offset == 0) _waiting.addAll(arrange(page.subAlbums).reversed);
+    if (page.media.length < playlistPageSize) {
+      _current = null;
+      _offset = 0;
+    } else {
+      _offset += page.media.length;
+    }
+
+    return (
+      album: album,
+      media: [
+        for (final item in page.media)
+          if (_seen.add(item.id)) item,
+      ],
+    );
+  }
+}
+
+/// A walk through [albumId] and everything below it, or through the whole
+/// library for null.
+Future<AlbumWalk> walkBelow(
+  Ref ref,
+  String? albumId, {
+  required MediaOrder mediaOrder,
+  required AlbumOrder albumOrder,
+}) async {
+  final guarded = _onOneAccount(ref);
+
+  final List<AlbumRef> start;
+  if (albumId != null) {
+    // Its name comes from the server too, for the heading.
+    final page = await guarded(
+      (c) => c.album(albumId: albumId, limit: 1, offset: 0),
+    );
+    start = [AlbumRef(id: albumId, title: page.title)];
+  } else {
+    final albums = await ref.read(myAlbumsProvider.future);
+    // The root album the list leaves out can hold photos of its own. A
+    // failure to find it is asked about again rather than remembered.
+    if (ref.read(hiddenRootAlbumProvider).hasError) {
+      ref.invalidate(hiddenRootAlbumProvider);
+    }
+    final root = await ref.read(hiddenRootAlbumProvider.future);
+    // The listed albums as well, though they are below the root: the walk
+    // takes each once, wherever it meets it first.
+    start = [
+      ?root,
+      ...orderedAlbumRefs([
+        for (final album in albums) AlbumRef(id: album.id, title: album.title),
+      ], albumOrder),
+    ];
+  }
+
+  return AlbumWalk(
+    start,
+    fetchPage: (id, offset) => guarded(
+      (c) => c.playlistPage(
+        albumId: id,
+        limit: playlistPageSize,
+        offset: offset,
+        order: mediaOrder,
+      ),
+    ),
+    arrange: (albums) => orderedAlbumRefs(albums, albumOrder),
+  );
+}
+
+typedef BelowPlaylistLoader =
+    AlbumPlaylist Function(
+      String? albumId, {
+      required PlayContent content,
+      required bool shuffled,
+    });
+
+/// Starts loading an album and everything below it, or the whole library for
+/// null, in the order [walkBelow] shows it.
+final belowPlaylistProvider = Provider<BelowPlaylistLoader>((ref) {
+  Stream<List<MediaItem>> media(String? albumId, PlayContent content) async* {
+    final walk = await walkBelow(
+      ref,
+      albumId,
+      mediaOrder: await ref.read(mediaOrderProvider.future),
+      albumOrder: await ref.read(albumOrderProvider.future),
+    );
+    yield* _mediaOf(walk, content);
+  }
+
+  return (albumId, {required content, required shuffled}) =>
+      AlbumPlaylist(media(albumId, content), shuffled: shuffled);
+});
+
+/// Runs requests with today's client only: ids of one account mean nothing to
+/// the next.
+Future<T> Function<T>(Future<T> Function(PhotoviewClient c) run) _onOneAccount(
+  Ref ref,
+) {
+  final client = ref.requireClient;
+
+  return <T>(run) => ref.guardedRead((current) {
+    if (!identical(current, client)) {
+      throw StateError('The account changed while loading');
+    }
+    return run(client);
+  });
 }
 
 /// Folder by folder, ignoring case. Compared as plain text, "A 2/x" would

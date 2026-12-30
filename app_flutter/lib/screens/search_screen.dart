@@ -89,6 +89,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 _setQuery('');
               },
             ),
+          const MediaLayoutButton(),
         ],
       ),
       body: _query.isEmpty
@@ -186,17 +187,12 @@ class _Results extends ConsumerWidget {
                   action: PlayAlbumsButton(query: query),
                 ),
               ),
-              if (albums.layout == SearchResultLayout.grid)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: AlbumSliverGrid(
-                    albums: data.albums.take(albums.shown).toList(),
-                  ),
-                )
-              else
-                AlbumResultList(
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                sliver: AlbumSliverGrid(
                   albums: data.albums.take(albums.shown).toList(),
                 ),
+              ),
               if (albums.hasHidden)
                 SliverToBoxAdapter(
                   child: HiddenResultsNote(
@@ -213,18 +209,13 @@ class _Results extends ConsumerWidget {
                   atCeiling: media.atCeiling,
                 ),
               ),
-              if (media.layout == SearchResultLayout.grid)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  sliver: MediaSliverGrid(
-                    media: data.media.take(media.shown).toList(),
-                    albumLinkInGallery: true,
-                  ),
-                )
-              else
-                MediaResultList(
+              SliverPadding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                sliver: MediaSliverGrid(
                   media: data.media.take(media.shown).toList(),
+                  albumLinkInGallery: true,
                 ),
+              ),
               if (media.hasHidden)
                 SliverToBoxAdapter(
                   child: HiddenResultsNote(
@@ -271,7 +262,7 @@ class _ShowAllResults extends StatelessWidget {
 /// to take in at a glance, written with the app language's digit grouping.
 @visibleForTesting
 String searchSectionLabel(String title, int count, {bool atCeiling = false}) {
-  if (count <= compactSearchThreshold) return title;
+  if (count <= searchCountThreshold) return title;
 
   // At the ceiling the total is unknown — one more than can be shown was
   // asked for, and nothing past that was counted — so the number shown is

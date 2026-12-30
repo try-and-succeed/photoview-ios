@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 /// How close to the bottom the user has to be before the next page is asked
 /// for, in pixels of unscrolled content.
@@ -62,5 +62,32 @@ class LoadMoreOnScroll extends StatelessWidget {
     if (metrics.extentAfter > loadMoreExtent) return;
 
     onLoadMore();
+  }
+}
+
+/// The sign at the end of a list that more is to come, which also asks for it
+/// while the end is still near after a page arrived.
+///
+/// [LoadMoreOnScroll] cannot do that for a list shorter than the screen: it
+/// has nothing to scroll before and after, so nothing reports a change. Lists
+/// whose pages can be small, down to a single photo, need this at their end.
+class LoadMoreIndicator extends StatelessWidget {
+  final VoidCallback onLoadMore;
+
+  const LoadMoreIndicator({super.key, required this.onLoadMore});
+
+  @override
+  Widget build(BuildContext context) {
+    // Once laid out, as only then is it known how far down this is.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
+      final position = Scrollable.of(context).position;
+      if (position.extentAfter <= loadMoreExtent) onLoadMore();
+    });
+
+    return const Padding(
+      padding: EdgeInsets.all(24),
+      child: Center(child: CircularProgressIndicator()),
+    );
   }
 }

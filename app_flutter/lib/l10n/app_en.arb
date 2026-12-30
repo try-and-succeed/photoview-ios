@@ -757,6 +757,10 @@
   "@slideshowStop": {
     "description": "Tooltip of the same button while the slideshow runs."
   },
+  "allPhotos": "All photos",
+  "@allPhotos": {
+    "description": "Button above the albums, and title of the screen it opens: every photo and video of this album and of all albums below it."
+  },
   "playAlbums": "Play all",
   "@playAlbums": {
     "description": "Button next to the albums a search found: plays the media of all of them, and of their sub-albums, one after another."

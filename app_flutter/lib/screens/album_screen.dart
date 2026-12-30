@@ -21,6 +21,7 @@ import '../widgets/load_more.dart';
 import '../widgets/media_grid.dart';
 import '../widgets/share_selection.dart';
 import '../sync/sync_folders.dart';
+import 'all_photos_screen.dart';
 import 'sync_pairs_screen.dart';
 
 class AlbumScreen extends ConsumerStatefulWidget {
@@ -288,6 +289,13 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                       ),
                     )
                   else ...[
+                    SliverToBoxAdapter(
+                      child: BelowActions(
+                        albumId: albumId,
+                        title: title,
+                        showAllPhotos: data.subAlbums.isNotEmpty,
+                      ),
+                    ),
                     if (data.subAlbums.isNotEmpty)
                       SliverPadding(
                         padding: const EdgeInsets.all(16),

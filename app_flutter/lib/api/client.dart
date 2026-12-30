@@ -1190,16 +1190,18 @@ class PhotoviewClient {
     );
   }
 
-  /// One page of an album's media, oldest first, and its sub-albums.
+  /// One page of an album's media in [order], and its sub-albums.
   Future<PlaylistPage> playlistPage({
     required String albumId,
     required int limit,
     required int offset,
+    MediaOrder order = MediaOrder.dateShotAscending,
   }) async {
     final data = await _query(playlistAlbumQuery, {
       'albumID': albumId,
       'limit': limit,
       'offset': offset,
+      'order': order.argument,
     });
     final album = data['album'] as Map<String, dynamic>?;
     if (album == null) {

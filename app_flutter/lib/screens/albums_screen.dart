@@ -12,6 +12,7 @@ import '../widgets/album_scan.dart';
 import '../widgets/async_states.dart';
 import '../widgets/media_grid.dart';
 import 'album_tree_screen.dart';
+import 'all_photos_screen.dart';
 import 'search_screen.dart';
 
 class AlbumsScreen extends ConsumerWidget {
@@ -122,11 +123,13 @@ class AlbumsScreen extends ConsumerWidget {
                       icon: Icons.photo_album_outlined,
                     ),
                   )
-                else
+                else ...[
+                  const SliverToBoxAdapter(child: BelowActions()),
                   SliverPadding(
                     padding: const EdgeInsets.all(16),
                     sliver: AlbumSliverGrid(albums: orderedAlbums(data, order)),
                   ),
+                ],
               ],
             ),
           ],

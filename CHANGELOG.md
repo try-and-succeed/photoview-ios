@@ -7,6 +7,31 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.12.0 (59) — 2026-12-30
+
+### Added
+
+- **See all photos below an album in one go.** The album list and every
+  album with sub-albums have "All photos" above the albums: it shows the
+  album's own photos and videos, then those of each sub-album in turn, all
+  the way down, under the name of the album they are in. It follows the
+  chosen order of albums and of photos in an album, and tiles or list. More
+  is loaded while scrolling, the gallery pages on from one album to the
+  next, and if a page fails, what is there stays and a retry goes on from
+  the same place. At the top level, photos lying directly in the root
+  folder are included.
+- **"Play all" in the album list and in every album**, with the same choice
+  as in the search: by album or shuffled, and photos, videos or both.
+  Everything below the album is played too.
+- The search has the button that switches between tiles and list.
+
+### Changed
+
+- **Search results keep to tiles or list as chosen.** Above 50 hits the
+  search switched to a list of names whatever the setting was.
+- The iOS build check runs on an Intel Mac, since GitHub had no free arm64
+  Mac for it. The app itself is not affected.
+
 ## 1.11.0 (57) — 2026-12-20
 
 ### Added
