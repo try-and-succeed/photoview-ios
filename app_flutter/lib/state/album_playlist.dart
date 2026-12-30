@@ -225,17 +225,46 @@ Stream<List<MediaItem>> searchedAlbumMedia({
   required Future<PlaylistPage> Function(String albumId, int offset) fetchPage,
   required PlayContent content,
 }) async* {
-  final found = [...await findAlbums()]
-    ..sort((a, b) => _comparePaths(a.path, b.path));
+  yield* _mediaOf(_walkOf(await findAlbums(), fetchPage), content);
+}
 
-  yield* _mediaOf(
-    AlbumWalk(
-      [for (final album in found) AlbumRef(id: album.id, title: album.title)],
-      fetchPage: fetchPage,
-      arrange: (albums) =>
-          [...albums]..sort((a, b) => _comparePaths(a.title, b.title)),
+AlbumWalk _walkOf(
+  List<FoundAlbum> found,
+  Future<PlaylistPage> Function(String albumId, int offset) fetchPage, {
+  bool truncated = false,
+}) {
+  final byPath = [...found]..sort((a, b) => _comparePaths(a.path, b.path));
+
+  return AlbumWalk(
+    [for (final album in byPath) AlbumRef(id: album.id, title: album.title)],
+    fetchPage: fetchPage,
+    arrange: (albums) =>
+        [...albums]..sort((a, b) => _comparePaths(a.title, b.title)),
+    truncated: truncated,
+  );
+}
+
+/// A walk through every album a search finds and everything below them, the
+/// albums in the order [albumPlaylistProvider] plays them.
+Future<AlbumWalk> walkFound(
+  Ref ref,
+  String query, {
+  required MediaOrder mediaOrder,
+}) async {
+  final guarded = _onOneAccount(ref);
+  final found = await guarded((c) => c.albumsMatching(query));
+
+  return _walkOf(
+    found.albums,
+    (id, offset) => guarded(
+      (c) => c.playlistPage(
+        albumId: id,
+        limit: playlistPageSize,
+        offset: offset,
+        order: mediaOrder,
+      ),
     ),
-    content,
+    truncated: found.truncated,
   );
 }
 
@@ -260,6 +289,9 @@ class AlbumWalk {
   /// Puts the sub-albums of one album in order.
   final List<AlbumRef> Function(List<AlbumRef> albums) arrange;
 
+  /// Whether the server may know more albums than the walk starts from.
+  final bool truncated;
+
   /// A stack rather than recursion, the next album last.
   final List<AlbumRef> _waiting;
   final _visited = <String>{};
@@ -275,6 +307,7 @@ class AlbumWalk {
     List<AlbumRef> albums, {
     required this.fetchPage,
     required this.arrange,
+    this.truncated = false,
   }) : _waiting = [...albums.reversed];
 
   bool get isDone =>

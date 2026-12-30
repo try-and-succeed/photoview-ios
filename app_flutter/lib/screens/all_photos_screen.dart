@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../api/client.dart';
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
 import '../state/library.dart';
@@ -16,22 +17,36 @@ import '../widgets/scrollable_view.dart';
 /// down. [albumId] is null for the whole library.
 class BelowActions extends StatelessWidget {
   final String? albumId;
+
+  /// Set to go through every album this search finds instead.
+  final String? query;
+
   final String? title;
 
   /// Whether to offer [AllPhotosScreen]. Without sub-albums it would only
   /// repeat the album.
   final bool showAllPhotos;
 
+  final EdgeInsets padding;
+
   const BelowActions({
     super.key,
     this.albumId,
     this.title,
     this.showAllPhotos = true,
-  });
+  }) : query = null,
+       padding = const EdgeInsets.fromLTRB(8, 8, 8, 0);
+
+  /// For the heading of the albums a search found, which has its own padding.
+  const BelowActions.search({super.key, required String this.query})
+    : albumId = null,
+      title = query,
+      showAllPhotos = true,
+      padding = EdgeInsets.zero;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+    padding: padding,
     child: Wrap(
       alignment: WrapAlignment.end,
       children: [
@@ -39,31 +54,43 @@ class BelowActions extends StatelessWidget {
           TextButton.icon(
             icon: const Icon(Icons.photo_library_outlined),
             label: Text(AppLocalizations.of(context).allPhotos),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => AllPhotosScreen(albumId: albumId, title: title),
-              ),
-            ),
+            onPressed: () {
+              // Or the keyboard of the search field is back on the way back.
+              FocusManager.instance.primaryFocus?.unfocus();
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AllPhotosScreen(
+                    albumId: albumId,
+                    query: query,
+                    title: title,
+                  ),
+                ),
+              );
+            },
           ),
-        PlayAlbumsButton.below(albumId: albumId),
+        if (query case final query?)
+          PlayAlbumsButton(query: query)
+        else
+          PlayAlbumsButton.below(albumId: albumId),
       ],
     ),
   );
 }
 
-/// Every photo and video of an album and of all albums below it, album by
-/// album, loaded while scrolling.
+/// Every photo and video of an album, or of the albums a search finds, and of
+/// all albums below, album by album, loaded while scrolling.
 class AllPhotosScreen extends ConsumerWidget {
-  /// Null for the whole library.
+  /// Null for the whole library, unless there is a [query].
   final String? albumId;
+  final String? query;
   final String? title;
 
-  const AllPhotosScreen({super.key, this.albumId, this.title});
+  const AllPhotosScreen({super.key, this.albumId, this.query, this.title});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final provider = photosBelowProvider(albumId);
+    final provider = photosBelowProvider((albumId: albumId, query: query));
     final photos = ref.watch(provider);
     final loaded = photos.valueOrNull;
     final list = ref.watch(mediaLayoutProvider).valueOrNull == MediaLayout.list;
@@ -71,7 +98,7 @@ class AllPhotosScreen extends ConsumerWidget {
     void reload() {
       // The top level starts from the album list, which may be what failed or
       // what has changed.
-      if (albumId == null) ref.invalidate(myAlbumsProvider);
+      if (albumId == null && query == null) ref.invalidate(myAlbumsProvider);
       ref.invalidate(provider);
     }
 
@@ -111,6 +138,17 @@ class AllPhotosScreen extends ConsumerWidget {
                   ),
                 ],
                 data: (data) => [
+                  if (data.truncated)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Text(
+                          l10n.searchMoreThanShown(
+                            PhotoviewClient.maxAlbumCandidates,
+                          ),
+                        ),
+                      ),
+                    ),
                   if (data.media.isEmpty && !data.hasMore)
                     SliverFillRemaining(
                       hasScrollBody: false,

@@ -7,6 +7,11 @@ import 'auth.dart';
 import 'media_order.dart';
 import 'stale_response_guard.dart';
 
+/// Which photos to go through: those of the albums a search finds, or else
+/// of [albumId], or of the whole library for null. Always with everything
+/// below.
+typedef PhotosSource = ({String? albumId, String? query});
+
 /// Where an album's media start in [PhotosBelowData.media].
 typedef AlbumStart = ({AlbumRef album, int start});
 
@@ -21,6 +26,9 @@ class PhotosBelowData {
   final bool hasMore;
   final bool loadingMore;
 
+  /// Whether the search may have found more albums than the server sends.
+  final bool truncated;
+
   /// What cut the loading short. The rest can still be asked for.
   final Object? error;
 
@@ -29,19 +37,19 @@ class PhotosBelowData {
     this.albums = const [],
     this.hasMore = true,
     this.loadingMore = false,
+    this.truncated = false,
     this.error,
   });
 }
 
-/// Loads an album and what is below it, or the whole library for null, one
-/// album page at a time.
+/// Loads the photos of a [PhotosSource], one album page at a time.
 class PhotosBelowNotifier
-    extends AutoDisposeFamilyAsyncNotifier<PhotosBelowData, String?>
+    extends AutoDisposeFamilyAsyncNotifier<PhotosBelowData, PhotosSource>
     with StaleResponseGuard {
   late AlbumWalk _walk;
 
   @override
-  Future<PhotosBelowData> build(String? albumId) async {
+  Future<PhotosBelowData> build(PhotosSource source) async {
     beginGeneration(ref);
     final generation = this.generation;
 
@@ -50,12 +58,15 @@ class PhotosBelowNotifier
     final albumOrder = ref.watch(albumOrderProvider.future);
 
     final walk = await ref.guarded(
-      (_) async => walkBelow(
-        ref,
-        albumId,
-        mediaOrder: await mediaOrder,
-        albumOrder: await albumOrder,
-      ),
+      (_) async => switch (source.query) {
+        final query? => walkFound(ref, query, mediaOrder: await mediaOrder),
+        null => walkBelow(
+          ref,
+          source.albumId,
+          mediaOrder: await mediaOrder,
+          albumOrder: await albumOrder,
+        ),
+      },
     );
     if (!movedOn(generation)) _walk = walk;
     return _next(const PhotosBelowData(), walk, generation);
@@ -81,12 +92,14 @@ class PhotosBelowNotifier
             (album: page.album, start: current.media.length),
         ],
         hasMore: !walk.isDone,
+        truncated: walk.truncated,
       );
     }
     return PhotosBelowData(
       media: current.media,
       albums: current.albums,
       hasMore: false,
+      truncated: walk.truncated,
     );
   }
 
@@ -102,6 +115,7 @@ class PhotosBelowNotifier
         media: current.media,
         albums: current.albums,
         loadingMore: true,
+        truncated: current.truncated,
       ),
     );
 
@@ -113,6 +127,7 @@ class PhotosBelowNotifier
       next = PhotosBelowData(
         media: current.media,
         albums: current.albums,
+        truncated: current.truncated,
         error: error,
       );
     }
@@ -122,6 +137,6 @@ class PhotosBelowNotifier
 }
 
 final photosBelowProvider = AsyncNotifierProvider.autoDispose
-    .family<PhotosBelowNotifier, PhotosBelowData, String?>(
+    .family<PhotosBelowNotifier, PhotosBelowData, PhotosSource>(
       PhotosBelowNotifier.new,
     );
