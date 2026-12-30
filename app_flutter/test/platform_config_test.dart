@@ -35,4 +35,16 @@ void main() {
       }
     });
   });
+
+  test('iOS may add photos to the library, which "Save Image" in the share '
+      'sheet does', () {
+    // Without a reason to show, iOS ends the app instead of asking.
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    expect(
+      RegExp(
+        r'<key>NSPhotoLibraryAddUsageDescription</key>\s*<string>.+</string>',
+      ).hasMatch(plist),
+      isTrue,
+    );
+  });
 }

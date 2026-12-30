@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.1 (66) — 2026-12-30
+## 1.13.1 (67) — 2026-12-30
 
 ### Fixed
 
@@ -35,6 +35,8 @@ shows the running version under Settings › Info.
 - **An incomplete album ZIP is no longer reported as saved.** If the server
   cannot read one of the originals, it breaks the archive off without an
   error. The app now notices, says so and saves nothing.
+- **iPhone: "Save Image" in the share sheet** asks for access to the photo
+  library, for which the app gave no reason. iOS ends an app for that.
 
 ## 1.13.0 (60) — 2026-12-30
 
