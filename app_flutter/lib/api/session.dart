@@ -58,8 +58,32 @@ class Session {
 
   Map<String, String> get headers => {'Cookie': 'auth-token=$token'};
 
-  /// Resolves a server-relative media path against the instance.
-  Uri resolve(String url) => endpoint.resolve(url);
+  /// The address of a media URL the server named, always on the instance
+  /// signed in to: the sign-in goes along with every request.
+  ///
+  /// Usually the URL is relative. A server set up with an absolute
+  /// `PHOTOVIEW_API_ENDPOINT` names its public address instead, also to an app
+  /// that reaches it under another one, at home or by its IP address. The same
+  /// file is served under this one too, next to the endpoint.
+  Uri resolve(String url) {
+    final named = endpoint.resolve(url);
+    if (named.scheme == endpoint.scheme &&
+        named.host == endpoint.host &&
+        named.port == endpoint.port) {
+      return named;
+    }
+
+    final media = _mediaPath.firstMatch(named.path)?.group(1);
+    return Uri(
+      scheme: endpoint.scheme,
+      host: endpoint.host,
+      port: endpoint.port,
+      path: media == null ? named.path : endpoint.resolve(media).path,
+      query: named.hasQuery ? named.query : null,
+    );
+  }
+
+  static final _mediaPath = RegExp(r'/((?:photo|video)/[^/]+)$');
 
   /// Cache key for a media URL, scoped to who is signed in.
   ///

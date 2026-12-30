@@ -14,6 +14,7 @@ final _endpoint = Uri.parse('https://photoview.lan/api/graphql');
 
 final _certificate = TrustedCertificate(
   host: 'photoview.lan',
+  port: 443,
   sha256: 'bb' * 32,
   subject: 'CN=photoview.lan',
   issuer: 'CN=Caddy Local Authority',

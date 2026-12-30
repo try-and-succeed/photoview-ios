@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../api/capabilities.dart';
+import '../api/session.dart' show StorageUnavailable;
 import '../api/trusted_cas.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/error_messages.dart';
@@ -128,7 +129,17 @@ class SettingsScreen extends ConsumerWidget {
               style: TextStyle(color: Theme.of(context).colorScheme.error),
             ),
             subtitle: Text(l10n.settingsLogOutSubtitle),
-            onTap: () => ref.read(authProvider.notifier).logOut(),
+            onTap: () async {
+              // Taken now: signing out removes this screen.
+              final messenger = ScaffoldMessenger.of(context);
+              try {
+                await ref.read(authProvider.notifier).logOut();
+              } on StorageUnavailable catch (error) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(describeError(error, l10n))),
+                );
+              }
+            },
           ),
           const Divider(),
           _SectionHeader(l10n.settingsSectionAbout),

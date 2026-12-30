@@ -69,7 +69,7 @@ Future<({CertificateReview outcome, Object? error})> reviewCertificate({
   }
 
   final store = ref.read(trustedCertificatesProvider);
-  final pinned = store.accepted[certificate.host];
+  final pinned = store.pinnedFor(certificate);
   final accepted = await confirm(
     context,
     certificate,

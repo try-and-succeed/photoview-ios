@@ -155,7 +155,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     if (certificate == null) return true;
 
     final store = ref.read(trustedCertificatesProvider);
-    final pinned = store.accepted[certificate.host];
+    final pinned = store.pinnedFor(certificate);
     if (pinned == certificate.sha256) return true;
 
     final accepted = await showCertificateDialog(

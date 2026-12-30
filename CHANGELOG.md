@@ -7,6 +7,22 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.13.2 (69) — 2026-12-30
+
+### Fixed
+
+- When the server no longer accepts the sign-in, naming, confirming, merging
+  and moving faces, sharing and reading metadata again now lead to the sign-in
+  form too, instead of failing again and again.
+- Signing out works even when the phone's secure storage cannot be written.
+  The app then says that the sign-in is still stored.
+- Signing out or switching the server also deletes the originals that were
+  fetched to be shared.
+- Photos and videos load from a server that names them under another address
+  than the one the app uses, and the sign-in is never sent to another host.
+- Two servers on one host with different ports each keep their own accepted
+  certificate, instead of asking again on every change.
+
 ## 1.13.1 (68) — 2026-12-30
 
 ### Fixed

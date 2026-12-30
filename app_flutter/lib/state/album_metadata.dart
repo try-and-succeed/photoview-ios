@@ -44,7 +44,9 @@ class AlbumMetadataNotifier extends Notifier<Set<String>> {
     final serverId = _serverId;
     state = {...state, albumId};
     try {
-      final result = await ref.requireClient.refreshAlbumMetadata(albumId);
+      final result = await ref.guardedRead(
+        (c) => c.refreshAlbumMetadata(albumId),
+      );
 
       // Only for the account it was asked on: after a sign-in elsewhere, the
       // providers below hold another server's albums.

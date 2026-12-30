@@ -67,15 +67,43 @@ void main() {
       );
     });
 
-    test('leaves absolute media URLs untouched', () {
+    test('never leads to another host, which would be sent the sign-in', () {
+      // A server set up with an absolute PHOTOVIEW_API_ENDPOINT names its
+      // public address in every media URL, also to an app that reaches it
+      // under another one, with or without a prefix in the path.
+      final session = Session(
+        endpoint: Uri.parse('http://192.168.0.47:8081/photos/api/graphql'),
+        token: 'tok',
+      );
+
+      for (final (url, expected) in [
+        (
+          'https://photos.example.com/api/photo/a_1.jpg',
+          'http://192.168.0.47:8081/photos/api/photo/a_1.jpg',
+        ),
+        (
+          'https://example.com/x/api/video/b_2.mp4?t=1',
+          'http://192.168.0.47:8081/photos/api/video/b_2.mp4?t=1',
+        ),
+        (
+          '//example.com/api/photo/a%20b.jpg',
+          'http://192.168.0.47:8081/photos/api/photo/a%20b.jpg',
+        ),
+        ('https://evil.example/steal.jpg', 'http://192.168.0.47:8081/steal.jpg'),
+      ]) {
+        expect(session.resolve(url).toString(), expected);
+      }
+    });
+
+    test('leaves absolute URLs of the instance itself as they are', () {
       final session = Session(
         endpoint: Uri.parse('https://example.com/api/graphql'),
         token: 'tok',
       );
 
       expect(
-        session.resolve('https://cdn.example.com/a.jpg').toString(),
-        'https://cdn.example.com/a.jpg',
+        session.resolve('https://example.com/api/photo/a.jpg').toString(),
+        'https://example.com/api/photo/a.jpg',
       );
     });
   });

@@ -55,11 +55,9 @@ class MediaProxy {
 
   /// Registers [mediaUrl] of [session] and returns the address to play.
   ///
-  /// Refuses anything that does not resolve onto the signed-in instance. The
-  /// URL comes from the server's own answer, and [Session.resolve] takes an
-  /// absolute one as it stands — so a server that named another host would
-  /// have this send the auth cookie there. No Photoview does that; a
-  /// compromised or hostile one would only have to ask.
+  /// The URL comes from the server's own answer, and the auth cookie goes with
+  /// the request, so it must not lead to another host. [Session.resolve] sees
+  /// to that; this refuses should it ever not.
   Future<Uri> serve(Session session, String mediaUrl) async {
     final url = session.resolve(mediaUrl);
     if (!_sameOrigin(url, session.endpoint)) {

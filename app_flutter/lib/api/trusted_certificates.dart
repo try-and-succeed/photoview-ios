@@ -10,6 +10,10 @@ import 'trusted_cas.dart';
 /// A certificate the user has been shown and has explicitly accepted.
 class TrustedCertificate {
   final String host;
+
+  /// Two servers on one host can present different certificates.
+  final int port;
+
   final String sha256;
   final String subject;
   final String issuer;
@@ -18,6 +22,7 @@ class TrustedCertificate {
 
   const TrustedCertificate({
     required this.host,
+    required this.port,
     required this.sha256,
     required this.subject,
     required this.issuer,
@@ -38,9 +43,10 @@ class TrustedCertificate {
 String certificateFingerprint(X509Certificate certificate) =>
     sha256.convert(certificate.der).toString();
 
-TrustedCertificate describeCertificate(X509Certificate cert, String host) =>
+TrustedCertificate describeCertificate(X509Certificate cert, Uri url) =>
     TrustedCertificate(
-      host: host,
+      host: url.host,
+      port: url.port,
       sha256: certificateFingerprint(cert),
       subject: cert.subject,
       issuer: cert.issuer,
@@ -53,7 +59,7 @@ TrustedCertificate describeCertificate(X509Certificate cert, String host) =>
 /// Self-hosted Photoview instances are commonly served with a certificate from
 /// a private authority (Caddy's internal CA, for example), which no device
 /// trusts. Rather than accepting every certificate — which would forfeit the
-/// protection TLS provides — the app trusts one exact certificate per host,
+/// protection TLS provides — the app trusts one exact certificate per server,
 /// after showing the user its fingerprint. If that certificate later changes,
 /// the connection fails again and the user is asked afresh.
 ///
@@ -74,7 +80,7 @@ class TrustedCertificateStore {
 
   final FlutterSecureStorage _storage;
 
-  /// host -> SHA-256 fingerprint. Held in memory because
+  /// `host:port` -> SHA-256 fingerprint. Held in memory because
   /// [HttpClient.badCertificateCallback] is synchronous.
   final Map<String, String> _accepted = {};
 
@@ -101,14 +107,29 @@ class TrustedCertificateStore {
     }
   }
 
-  bool isTrusted(X509Certificate certificate, String host) =>
-      _accepted[host] == certificateFingerprint(certificate);
+  /// The fingerprint accepted for the server [certificate] came from.
+  String? pinnedFor(TrustedCertificate certificate) =>
+      _pin(certificate.host, certificate.port);
+
+  /// Certificates accepted before the port was kept count for any port of
+  /// their host, until another one is accepted for it.
+  String? _pin(String host, int port) =>
+      _accepted['$host:$port'] ?? _accepted[host];
+
+  bool isTrusted(X509Certificate certificate, String host, int port) =>
+      _pin(host, port) == certificateFingerprint(certificate);
 
   Future<void> trust(TrustedCertificate certificate) =>
-      _commit({..._accepted, certificate.host: certificate.sha256});
+      _commit(
+        {
+          ..._accepted,
+          '${certificate.host}:${certificate.port}': certificate.sha256,
+        }..remove(certificate.host),
+      );
 
-  Future<void> forget(String host) =>
-      _commit({..._accepted}..remove(host));
+  /// Forgets one entry of [accepted], named by its key.
+  Future<void> forget(String server) =>
+      _commit({..._accepted}..remove(server));
 
   Map<String, String> get accepted => Map.unmodifiable(_accepted);
 
@@ -163,7 +184,7 @@ class TrustedCertificateHttpOverrides extends HttpOverrides {
     // method and overflow the stack.
     return super.createHttpClient(authorities.securityContext ?? context)
       ..badCertificateCallback = (cert, host, port) =>
-          pinned.isTrusted(cert, host);
+          pinned.isTrusted(cert, host, port);
   }
 }
 
@@ -200,5 +221,5 @@ Future<TrustedCertificate?> probeCertificate(Uri url) async {
   }
 
   final cert = captured;
-  return cert == null ? null : describeCertificate(cert, url.host);
+  return cert == null ? null : describeCertificate(cert, url);
 }

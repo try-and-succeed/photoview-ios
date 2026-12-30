@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/capabilities.dart';
+import '../api/client.dart';
 import '../api/models.dart';
 import 'auth.dart';
 import 'capabilities.dart';
@@ -581,12 +582,12 @@ class ShareActions {
   const ShareActions(this._ref);
 
   Future<void> addShare(String mediaId) async {
-    await _ref.requireClient.shareMedia(mediaId);
+    await _ref.guardedRead((c) => c.shareMedia(mediaId));
     _ref.invalidate(mediaDetailsProvider(mediaId));
   }
 
   Future<void> deleteShare(String mediaId, String token) async {
-    await _ref.requireClient.deleteShareToken(token);
+    await _ref.guardedRead((c) => c.deleteShareToken(token));
     _ref.invalidate(mediaDetailsProvider(mediaId));
   }
 }
@@ -624,9 +625,8 @@ class FaceActions {
   /// Returns what the server stored, which is what the People tab will show —
   /// not what was sent.
   Future<String?> rename(String faceGroupId, String? label) async {
-    final stored = await _ref.requireClient.setFaceGroupLabel(
-      faceGroupId,
-      label,
+    final stored = await _ref.guardedRead(
+      (c) => c.setFaceGroupLabel(faceGroupId, label),
     );
 
     // The grid holds the old name until it is fetched again.
@@ -656,28 +656,31 @@ class FaceActions {
     required List<String> unnamedToReview,
   }) async {
     if (named.isEmpty && unnamedToReview.isEmpty) return;
-    final client = _ref.requireClient;
-    final canClear = await _clearsReviewFlag();
     try {
-      if (canClear) {
-        if (named.isNotEmpty) {
-          await client.setImageFacesVerified(named, verified: true);
+      await _ref.guardedRead((client) async {
+        if (await _clearsReviewFlag()) {
+          if (named.isNotEmpty) {
+            await client.setImageFacesVerified(named, verified: true);
+          }
+          if (unnamedToReview.isNotEmpty) {
+            await client.setImageFacesNeedsReview(
+              unnamedToReview,
+              needsReview: false,
+            );
+          }
+        } else {
+          await client.setImageFacesVerified([
+            ...named,
+            ...unnamedToReview,
+          ], verified: true);
+          if (unnamedToReview.isNotEmpty) {
+            await client.setImageFacesVerified(
+              unnamedToReview,
+              verified: false,
+            );
+          }
         }
-        if (unnamedToReview.isNotEmpty) {
-          await client.setImageFacesNeedsReview(
-            unnamedToReview,
-            needsReview: false,
-          );
-        }
-      } else {
-        await client.setImageFacesVerified([
-          ...named,
-          ...unnamedToReview,
-        ], verified: true);
-        if (unnamedToReview.isNotEmpty) {
-          await client.setImageFacesVerified(unnamedToReview, verified: false);
-        }
-      }
+      });
     } finally {
       // Also after a failure halfway: the first request may have changed
       // the faces already.
@@ -693,9 +696,8 @@ class FaceActions {
     required bool verified,
   }) async {
     if (imageFaceIds.isEmpty) return 0;
-    final changed = await _ref.requireClient.setImageFacesVerified(
-      imageFaceIds,
-      verified: verified,
+    final changed = await _ref.guardedRead(
+      (c) => c.setImageFacesVerified(imageFaceIds, verified: verified),
     );
     _statusChanged();
     return changed;
@@ -719,9 +721,9 @@ class FaceActions {
     String faceGroupId, {
     required bool dryRun,
   }) async {
-    final result = await _ref.requireClient.reclassifyFaceGroups([
-      faceGroupId,
-    ], dryRun: dryRun);
+    final result = await _ref.guardedRead(
+      (c) => c.reclassifyFaceGroups([faceGroupId], dryRun: dryRun),
+    );
 
     if (!dryRun) {
       // Faces left this person for others and for new people, and every one
@@ -738,9 +740,8 @@ class FaceActions {
   /// Returns the name the destination carries afterwards — the server keeps
   /// its own, so merging a named person into an unnamed one leaves it unnamed.
   Future<String?> merge(String destination, List<String> sources) async {
-    final label = await _ref.requireClient.combineFaceGroups(
-      destination,
-      sources,
+    final label = await _ref.guardedRead(
+      (c) => c.combineFaceGroups(destination, sources),
     );
 
     // The sources are gone and the destination has grown: both lists say
@@ -754,7 +755,7 @@ class FaceActions {
   /// The ids of every unnamed group, most photos first: the candidates for
   /// [matchesFor].
   Future<List<String>> unlabeledGroupIds() =>
-      _ref.requireClient.unlabeledFaceGroupIds();
+      _ref.guardedRead((c) => c.unlabeledFaceGroupIds());
 
   /// The unconfirmed faces of [candidateGroupIds] that look most like
   /// [personId]'s confirmed faces. A dry run: nothing changes. Assigning
@@ -762,12 +763,12 @@ class FaceActions {
   Future<List<MergeFace>> matchesFor(
     String personId,
     List<String> candidateGroupIds,
-  ) => _ref.requireClient.facesMatching(personId, candidateGroupIds);
+  ) => _ref.guardedRead((c) => c.facesMatching(personId, candidateGroupIds));
 
   /// The server's proposals to join unnamed groups that look alike. A dry
   /// run: nothing changes.
   Future<List<MergeProposal>> mergeProposals() =>
-      _ref.requireClient.mergeSimilarUnlabeledFaceGroups(dryRun: true);
+      _ref.guardedRead((c) => c.mergeSimilarUnlabeledFaceGroups(dryRun: true));
 
   /// Carries out [merges] one after another, telling [onDone] after each how
   /// many are through.
@@ -789,15 +790,22 @@ class FaceActions {
   Future<void> mergeAll(
     List<ProposalMerge> merges, {
     void Function(int done)? onDone,
-  }) async {
-    final client = _ref.requireClient;
+  }) => _ref.guardedRead((client) => _mergeAll(client, merges, onDone));
+
+  Future<void> _mergeAll(
+    PhotoviewClient client,
+    List<ProposalMerge> merges,
+    void Function(int done)? onDone,
+  ) async {
     final flag = await _clearsReviewFlag();
     var done = 0;
     ReviewNotFlaggedException? notFlagged;
     try {
       for (final merge in merges) {
         await client.combineFaceGroups(merge.destination, merge.sources);
-        onDone?.call(++done);
+        // On its own line: inside the call it would not count without onDone.
+        done++;
+        onDone?.call(done);
       }
     } finally {
       if (done > 0) {
@@ -809,6 +817,12 @@ class FaceActions {
             await client.setImageFacesNeedsReview(faceIds, needsReview: true);
           } catch (error) {
             notFlagged = ReviewNotFlaggedException(faceIds, error);
+            // Wrapped like this, guardedRead no longer sees what it was.
+            if (error is UnauthorizedException) {
+              await _ref
+                  .read(authProvider.notifier)
+                  .sessionExpired(client.session);
+            }
           }
         }
         _ref.invalidate(faceGroupsProvider);
@@ -840,9 +854,8 @@ class FaceActions {
   /// could not.
   Future<void> flagForReview(List<String> faceIds) async {
     if (faceIds.isEmpty) return;
-    await _ref.requireClient.setImageFacesNeedsReview(
-      faceIds,
-      needsReview: true,
+    await _ref.guardedRead(
+      (c) => c.setImageFacesNeedsReview(faceIds, needsReview: true),
     );
     _ref.invalidate(reviewMediaProvider);
     _ref.invalidate(mediaFacesProvider);
@@ -862,9 +875,8 @@ class FaceActions {
   ) async {
     if (imageFaceIds.isEmpty) return null;
 
-    final label = await _ref.requireClient.moveImageFaces(
-      imageFaceIds,
-      destination,
+    final label = await _ref.guardedRead(
+      (c) => c.moveImageFaces(imageFaceIds, destination),
     );
 
     _ref.invalidate(faceGroupsProvider);
@@ -886,7 +898,9 @@ class FaceActions {
   Future<String?> detachFaces(List<String> imageFaceIds) async {
     if (imageFaceIds.isEmpty) return null;
 
-    final created = await _ref.requireClient.detachImageFaces(imageFaceIds);
+    final created = await _ref.guardedRead(
+      (c) => c.detachImageFaces(imageFaceIds),
+    );
 
     _ref.invalidate(faceGroupsProvider);
     _statusChanged();
@@ -896,7 +910,9 @@ class FaceActions {
   /// Asks the server to match the unnamed faces against the named ones again,
   /// returning how many it filed.
   Future<int> recognizeUnlabeled() async {
-    final filed = await _ref.requireClient.recognizeUnlabeledFaces();
+    final filed = await _ref.guardedRead(
+      (c) => c.recognizeUnlabeledFaces(),
+    );
 
     // Whatever it matched moved from an unnamed group into a named one.
     _ref.invalidate(faceGroupsProvider);
