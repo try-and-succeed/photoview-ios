@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +7,7 @@ import '../api/models.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/error_messages.dart';
 import '../state/scanner.dart';
+import '../util/line_height.dart';
 import '../widgets/async_states.dart';
 import '../widgets/scrollable_view.dart';
 
@@ -45,7 +48,18 @@ class ScannerScreen extends ConsumerWidget {
         bottom: scanner.jobs.isEmpty
             ? null
             : PreferredSize(
-                preferredSize: const Size.fromHeight(32),
+                // Taller with a large system font; the app bar would take the
+                // difference from the title otherwise.
+                preferredSize: Size.fromHeight(
+                  max(
+                    32,
+                    lineHeight(
+                          context,
+                          Theme.of(context).textTheme.bodyMedium,
+                        ) +
+                        _QueueSummary.bottomGap,
+                  ),
+                ),
                 child: _QueueSummary(
                   running: scanner.runningCount,
                   queued: scanner.queuedCount,
@@ -306,12 +320,14 @@ class _QueueSummary extends StatelessWidget {
   final int running;
   final int queued;
 
+  static const bottomGap = 8.0;
+
   const _QueueSummary({required this.running, required this.queued});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, bottomGap),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: Text(

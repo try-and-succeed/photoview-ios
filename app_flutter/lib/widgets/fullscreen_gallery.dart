@@ -728,6 +728,7 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
   ChewieController? _chewieController;
   String? _error;
 
+  bool _started = false;
   bool _completed = false;
   bool _failed = false;
 
@@ -772,7 +773,11 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
   }
 
   Future<void> _setup(Session session, String url) async {
-    if (_videoController != null) return;
+    // Asked for after every build until the player is there. Taken before the
+    // first await: opening the address takes time, and each build in between
+    // would start a player of its own, heard but never shown or stopped.
+    if (_started) return;
+    _started = true;
 
     // Inside the try along with the playing: opening the loopback server can
     // fail too — a session that ended under it, a media URL that does not

@@ -175,6 +175,44 @@ class AlbumTreeNotifier extends Notifier<AlbumTreeState>
     }
   }
 
+  /// Reads the tree again as far as it is unfolded, and keeps it unfolded.
+  ///
+  /// What is on screen stays until the answer is there. On a failure the tree
+  /// starts over, which shows the failure and a way to try again.
+  Future<void> reload() async {
+    if (state.roots == null) {
+      ref.invalidateSelf();
+      return;
+    }
+
+    // Whatever is still on its way was asked before the change.
+    beginGeneration(ref);
+    final generation = this.generation;
+    try {
+      final (roots, children) = await ref.guardedRead((c) async {
+        final roots = await c.myAlbums();
+        final known = {...roots.map((a) => a.id), ...state.expanded};
+        return (roots, await c.albumTreeChildren(known.toList()));
+      });
+      if (movedOn(generation)) return;
+
+      state = AlbumTreeState(
+        roots: roots,
+        children: children,
+        expanded: state.expanded,
+      );
+    } catch (_) {
+      if (!movedOn(generation)) ref.invalidateSelf();
+      return;
+    }
+
+    // One level ahead for the arrows, and whatever was unfolded meanwhile.
+    await _fetchChildrenOf([
+      ...state.expanded,
+      for (final albums in state.children.values) ...albums.map((a) => a.id),
+    ], lookAhead: false);
+  }
+
   Future<void> toggle(String albumId) async {
     if (state.expanded.contains(albumId)) {
       state = state.copyWith(expanded: {...state.expanded}..remove(albumId));

@@ -84,6 +84,9 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           if (_controller.text.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.clear),
+              tooltip: MaterialLocalizations.of(
+                context,
+              ).clearButtonTooltip,
               onPressed: () {
                 _controller.clear();
                 _setQuery('');

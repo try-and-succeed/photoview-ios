@@ -75,6 +75,9 @@ class _AlbumTreeScreenState extends ConsumerState<AlbumTreeScreen> {
           if (_filter.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.clear),
+              tooltip: MaterialLocalizations.of(
+                context,
+              ).clearButtonTooltip,
               onPressed: () {
                 _debounce?.cancel();
                 _controller.clear();
