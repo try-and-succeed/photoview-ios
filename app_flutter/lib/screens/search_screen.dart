@@ -11,8 +11,8 @@ import '../widgets/scrollable_view.dart';
 import '../widgets/album_grid.dart';
 import '../widgets/async_states.dart';
 import '../widgets/media_grid.dart';
-import '../widgets/play_albums.dart';
 import '../widgets/search_results.dart';
+import 'all_photos_screen.dart';
 
 void showPhotoviewSearch(BuildContext context) {
   Navigator.of(
@@ -184,7 +184,7 @@ class _Results extends ConsumerWidget {
                   AppLocalizations.of(context).navAlbums,
                   count: data.albums.length,
                   atCeiling: albums.atCeiling,
-                  action: PlayAlbumsButton(query: query),
+                  action: BelowActions.search(query: query),
                 ),
               ),
               SliverPadding(
@@ -299,11 +299,17 @@ class _SectionTitle extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: theme.textTheme.titleSmall)),
-          ?action,
-        ],
+      // The actions go below the heading where they do not fit beside it.
+      child: SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(label, style: theme.textTheme.titleSmall),
+            ?action,
+          ],
+        ),
       ),
     );
   }

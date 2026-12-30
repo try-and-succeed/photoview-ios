@@ -7,6 +7,15 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.13.0 (60) — 2026-12-30
+
+### Added
+
+- **See all photos of the albums a search finds.** "All photos" next to
+  "Play all" shows the photos and videos of every album found, and of the
+  albums below them, album by album under their names, as tiles or list. The
+  500 the search itself shows at most do not limit it.
+
 ## 1.12.0 (59) — 2026-12-30
 
 ### Added

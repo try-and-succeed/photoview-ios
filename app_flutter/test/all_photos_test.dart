@@ -9,9 +9,11 @@ import 'package:photoview/api/session.dart';
 import 'package:photoview/screens/album_screen.dart';
 import 'package:photoview/screens/albums_screen.dart';
 import 'package:photoview/screens/all_photos_screen.dart';
+import 'package:photoview/screens/search_screen.dart';
 import 'package:photoview/state/album_playlist.dart';
 import 'package:photoview/state/auth.dart';
 import 'package:photoview/state/photos_below.dart';
+import 'package:photoview/state/search_limit.dart';
 import 'package:photoview/widgets/fullscreen_gallery.dart';
 import 'package:photoview/widgets/media_grid.dart';
 
@@ -27,6 +29,8 @@ class _FixedAuth extends AuthNotifier {
   @override
   Future<Session?> build() async => _session;
 }
+
+PhotosSource _below(String? albumId) => (albumId: albumId, query: null);
 
 AlbumRef _ref(String id) => AlbumRef(id: id, title: 'Album $id');
 
@@ -60,6 +64,32 @@ class _Client extends PhotoviewClient {
 
   @override
   Future<AlbumRef?> ownedParentAlbum(String albumId) async => _ref('root');
+
+  /// Albums a search finds, as the server sends them: in no useful order,
+  /// and with those inside a found one.
+  bool truncated = false;
+
+  @override
+  Future<({List<FoundAlbum> albums, bool truncated})> albumsMatching(
+    String query,
+  ) async => (
+    albums: const [
+      FoundAlbum(id: '10', title: 'Album 10', path: '/p/b'),
+      FoundAlbum(id: '2a', title: 'Album 2a', path: '/p/a/x'),
+      FoundAlbum(id: '2', title: 'Album 2', path: '/p/a'),
+    ],
+    truncated: truncated,
+  );
+
+  @override
+  Future<SearchResults> search(
+    String query, {
+    int? limitMedia,
+    int? limitAlbums,
+  }) async => SearchResults(
+    query: query,
+    albums: const [AlbumItem(id: '10', title: 'Album 10')],
+  );
 
   @override
   Future<AlbumPage> album({
@@ -126,19 +156,19 @@ void main() {
     final container = ProviderContainer(overrides: _overrides(client));
     addTearDown(container.dispose);
     await container.read(authProvider.future);
-    container.listen(photosBelowProvider(albumId), (_, _) {});
+    container.listen(photosBelowProvider(_below(albumId)), (_, _) {});
     return container;
   }
 
   test('goes through the library once, albums in natural order', () async {
     final client = _Client();
     final c = await container(client, null);
-    var data = await c.read(photosBelowProvider(null).future);
+    var data = await c.read(photosBelowProvider(_below(null)).future);
     expect(data.media, hasLength(1), reason: 'only the first page at first');
 
     while (data.hasMore) {
-      await c.read(photosBelowProvider(null).notifier).loadMore();
-      data = c.read(photosBelowProvider(null)).value!;
+      await c.read(photosBelowProvider(_below(null)).notifier).loadMore();
+      data = c.read(photosBelowProvider(_below(null))).value!;
     }
 
     expect(client.asked, ['root@0', '2@0', '2a@0', '10@0', '10@200']);
@@ -157,8 +187,8 @@ void main() {
     });
     final client = _Client();
     final c = await container(client, 'root');
-    await c.read(photosBelowProvider('root').future);
-    await c.read(photosBelowProvider('root').notifier).loadMore();
+    await c.read(photosBelowProvider(_below('root')).future);
+    await c.read(photosBelowProvider(_below('root')).notifier).loadMore();
 
     expect(client.asked, ['root@0', '10@0']);
     expect(client.orders, {MediaOrder.titleDescending});
@@ -167,16 +197,16 @@ void main() {
   test('a failure keeps what is there and goes on from there', () async {
     final client = _Client()..failOnce = '2a';
     final c = await container(client, 'root');
-    await c.read(photosBelowProvider('root').future);
-    final notifier = c.read(photosBelowProvider('root').notifier);
+    await c.read(photosBelowProvider(_below('root')).future);
+    final notifier = c.read(photosBelowProvider(_below('root')).notifier);
 
     await notifier.loadMore();
-    var data = c.read(photosBelowProvider('root')).value!;
+    var data = c.read(photosBelowProvider(_below('root'))).value!;
     expect(data.error, isA<ApiException>());
     expect(data.media, hasLength(1));
 
     await notifier.loadMore();
-    data = c.read(photosBelowProvider('root')).value!;
+    data = c.read(photosBelowProvider(_below('root'))).value!;
     expect(data.error, isNull);
     expect(data.media, hasLength(4));
     expect(client.asked, ['root@0', '2@0', '2a@0', '2a@0']);
@@ -255,5 +285,67 @@ void main() {
     );
     expect(find.text('Play all'), findsOneWidget);
     expect(find.text('All photos'), findsNothing);
+  });
+
+  Future<void> search(WidgetTester tester, _Client client) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          ..._overrides(client),
+          searchLimitProvider.overrideWith(
+            (ref) async => const SearchLimit(
+              value: 10,
+              source: SearchLimitSource.device,
+            ),
+          ),
+        ],
+        child: localizedApp(home: const SearchScreen()),
+      ),
+    );
+    await tester.enterText(find.byType(TextField), '2019 aida');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await _settle(tester);
+  }
+
+  testWidgets('a search leads to all photos of every album it finds', (
+    tester,
+  ) async {
+    final client = _Client();
+    await search(tester, client);
+    expect(find.text('Play all'), findsOneWidget);
+
+    await tester.tap(find.text('All photos'));
+    await _settle(tester);
+
+    expect(find.text('All photos · 2019 aida'), findsOneWidget);
+    // Not just the one album on the search screen, by path, each once.
+    expect(client.asked, ['2@0', '2a@0', '10@0']);
+    expect(find.text('Album 2a'), findsOneWidget);
+    expect(find.byType(MediaThumbnail), findsWidgets);
+    expect(find.textContaining('More than'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('says so when the server may know more albums', (tester) async {
+    await _open(
+      tester,
+      _Client()..truncated = true,
+      const AllPhotosScreen(query: 'urlaub'),
+    );
+    expect(find.textContaining('More than'), findsOneWidget);
+  });
+
+  testWidgets('heading and actions fit a narrow phone with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    await search(tester, _Client());
+    expect(find.text('All photos'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
