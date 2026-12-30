@@ -43,6 +43,10 @@ class FaceGroupsData {
   final bool hasMore;
   final bool loadingMore;
 
+  /// Why the page after these could not be loaded. What is there stays, and
+  /// that page can still be asked for.
+  final Object? pageError;
+
   /// Whether the server paged the unnamed fewest photos first. Kept with the
   /// groups so they are shown in the order they were fetched in, even while a
   /// changed setting is still being fetched anew.
@@ -56,21 +60,29 @@ class FaceGroupsData {
     this.groups = const [],
     this.hasMore = true,
     this.loadingMore = false,
+    this.pageError,
     this.fewestFirst = false,
     this.serverId,
   });
 
+  /// [pageError] is dropped unless given: any other change is past it.
   FaceGroupsData copyWith({
     List<FaceGroup>? groups,
     bool? hasMore,
     bool? loadingMore,
+    Object? pageError,
   }) => FaceGroupsData(
     groups: groups ?? this.groups,
     hasMore: hasMore ?? this.hasMore,
     loadingMore: loadingMore ?? this.loadingMore,
+    pageError: pageError,
     fewestFirst: fewestFirst,
     serverId: serverId,
   );
+
+  /// Whether to load on by itself while scrolling. Not after a failure: being
+  /// near the end would ask again at once, and again.
+  bool get loadsOnScroll => hasMore && pageError == null;
 }
 
 class FaceGroupsNotifier extends AsyncNotifier<FaceGroupsData>
@@ -244,9 +256,9 @@ class FaceGroupsNotifier extends AsyncNotifier<FaceGroupsData>
           loadingMore: false,
         ),
       );
-    } catch (error, stack) {
+    } catch (error) {
       if (movedOn(generation)) return;
-      state = AsyncError(error, stack);
+      state = AsyncData(current.copyWith(loadingMore: false, pageError: error));
     }
   }
 }
@@ -308,21 +320,33 @@ class ReviewMediaData {
   final bool hasMore;
   final bool loadingMore;
 
+  /// Why the page after these could not be loaded. What is there stays, and
+  /// that page can still be asked for.
+  final Object? pageError;
+
   const ReviewMediaData({
     this.media = const [],
     this.hasMore = true,
     this.loadingMore = false,
+    this.pageError,
   });
 
+  /// [pageError] is dropped unless given: any other change is past it.
   ReviewMediaData copyWith({
     List<MediaItem>? media,
     bool? hasMore,
     bool? loadingMore,
+    Object? pageError,
   }) => ReviewMediaData(
     media: media ?? this.media,
     hasMore: hasMore ?? this.hasMore,
     loadingMore: loadingMore ?? this.loadingMore,
+    pageError: pageError,
   );
+
+  /// Whether to load on by itself while scrolling. Not after a failure: being
+  /// near the end would ask again at once, and again.
+  bool get loadsOnScroll => hasMore && pageError == null;
 }
 
 /// The photos with a face an automatic run placed and nobody has looked at
@@ -375,9 +399,9 @@ class ReviewMediaNotifier extends AsyncNotifier<ReviewMediaData>
           loadingMore: false,
         ),
       );
-    } catch (error, stack) {
+    } catch (error) {
       if (movedOn(generation)) return;
-      state = AsyncError(error, stack);
+      state = AsyncData(current.copyWith(loadingMore: false, pageError: error));
     }
   }
 }
@@ -423,25 +447,37 @@ class AlbumData {
   final bool hasMore;
   final bool loadingMore;
 
+  /// Why the page after these could not be loaded. What is there stays, and
+  /// that page can still be asked for.
+  final Object? pageError;
+
   const AlbumData({
     required this.title,
     this.subAlbums = const [],
     this.media = const [],
     this.hasMore = true,
     this.loadingMore = false,
+    this.pageError,
   });
 
+  /// [pageError] is dropped unless given: any other change is past it.
   AlbumData copyWith({
     List<MediaItem>? media,
     bool? hasMore,
     bool? loadingMore,
+    Object? pageError,
   }) => AlbumData(
     title: title,
     subAlbums: subAlbums,
     media: media ?? this.media,
     hasMore: hasMore ?? this.hasMore,
     loadingMore: loadingMore ?? this.loadingMore,
+    pageError: pageError,
   );
+
+  /// Whether to load on by itself while scrolling. Not after a failure: being
+  /// near the end would ask again at once, and again.
+  bool get loadsOnScroll => hasMore && pageError == null;
 }
 
 class AlbumNotifier extends FamilyAsyncNotifier<AlbumData, String>
@@ -512,9 +548,9 @@ class AlbumNotifier extends FamilyAsyncNotifier<AlbumData, String>
           loadingMore: false,
         ),
       );
-    } catch (error, stack) {
+    } catch (error) {
       if (movedOn(generation)) return;
-      state = AsyncError(error, stack);
+      state = AsyncData(current.copyWith(loadingMore: false, pageError: error));
     }
   }
 }

@@ -32,24 +32,36 @@ class TimelineData {
   final bool hasMore;
   final bool loadingMore;
 
+  /// Why the page after these could not be loaded. What is there stays, and
+  /// that page can still be asked for.
+  final Object? pageError;
+
   const TimelineData({
     this.groups = const [],
     this.mediaCount = 0,
     this.hasMore = true,
     this.loadingMore = false,
+    this.pageError,
   });
 
+  /// [pageError] is dropped unless given: any other change is past it.
   TimelineData copyWith({
     List<TimelineGroup>? groups,
     int? mediaCount,
     bool? hasMore,
     bool? loadingMore,
+    Object? pageError,
   }) => TimelineData(
     groups: groups ?? this.groups,
     mediaCount: mediaCount ?? this.mediaCount,
     hasMore: hasMore ?? this.hasMore,
     loadingMore: loadingMore ?? this.loadingMore,
+    pageError: pageError,
   );
+
+  /// Whether to load on by itself while scrolling. Not after a failure: being
+  /// near the end would ask again at once, and again.
+  bool get loadsOnScroll => hasMore && pageError == null;
 }
 
 /// Collapses the flat timeline into runs of consecutive media that share an
@@ -167,9 +179,9 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
           loadingMore: false,
         ),
       );
-    } catch (error, stack) {
+    } catch (error) {
       if (movedOn(generation)) return;
-      state = AsyncError(error, stack);
+      state = AsyncData(current.copyWith(loadingMore: false, pageError: error));
     }
   }
 

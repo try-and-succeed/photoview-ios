@@ -32,7 +32,7 @@ class ReviewScreen extends ConsumerWidget {
         // Awaited, so the spinner stays until the answer is in.
         onRefresh: () => ref.refresh(reviewMediaProvider.future),
         child: LoadMoreOnScroll(
-          hasMore: review.valueOrNull?.hasMore ?? false,
+          hasMore: review.valueOrNull?.loadsOnScroll ?? false,
           onLoadMore: () => ref.read(reviewMediaProvider.notifier).loadMore(),
           child: ScrollableView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -77,13 +77,14 @@ class ReviewScreen extends ConsumerWidget {
                     ),
                   ),
                 ],
-                if (data.loadingMore)
-                  const SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
+                SliverToBoxAdapter(
+                  child: PageFooter(
+                    loading: data.loadingMore,
+                    error: data.pageError,
+                    onRetry: () =>
+                        ref.read(reviewMediaProvider.notifier).loadMore(),
                   ),
+                ),
                 const SliverToBoxAdapter(child: SizedBox(height: 24)),
               ],
             ),

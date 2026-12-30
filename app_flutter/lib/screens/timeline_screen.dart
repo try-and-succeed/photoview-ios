@@ -75,7 +75,7 @@ class TimelineScreen extends ConsumerWidget {
           await ref.read(timelineProvider.future);
         },
         child: LoadMoreOnScroll(
-          hasMore: timeline.valueOrNull?.hasMore ?? false,
+          hasMore: timeline.valueOrNull?.loadsOnScroll ?? false,
           onLoadMore: () => ref.read(timelineProvider.notifier).loadMore(),
           child: ScrollableView(
           // Without this, a timeline that fits on screen — empty, still
@@ -157,17 +157,15 @@ class TimelineScreen extends ConsumerWidget {
       );
     }
 
-    if (data.loadingMore) {
-      slivers.add(
-        const SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          ),
+    slivers.add(
+      SliverToBoxAdapter(
+        child: PageFooter(
+          loading: data.loadingMore,
+          error: data.pageError,
+          onRetry: () => ref.read(timelineProvider.notifier).loadMore(),
         ),
-      );
-    }
-
+      ),
+    );
     slivers.add(const SliverToBoxAdapter(child: SizedBox(height: 24)));
 
     return slivers;
