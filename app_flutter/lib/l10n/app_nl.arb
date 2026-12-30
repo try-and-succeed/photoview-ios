@@ -432,5 +432,7 @@
   "errorAlbumChanging": "Het album verandert steeds op de server, waardoor de bestanden niet betrouwbaar kunnen worden opgesomd. Probeer het opnieuw als de scan klaar is.",
   "welcomeResetStorage": "Opgeslagen gegevens wissen",
   "welcomeResetStorageBody": "Hiermee worden de opgeslagen servers, aanmeldingen, geaccepteerde certificaten en instellingen van deze telefoon verwijderd. Foto's op de server blijven ongemoeid. Is de telefoon net opgestart, wacht dan even en probeer het eerst opnieuw.",
-  "errorAlbumArchiveBroken": "De server heeft een onvolledig archief gestuurd. Waarschijnlijk kon hij een van de originelen niet lezen. Er is niets opgeslagen."
+  "errorAlbumArchiveBroken": "De server heeft een onvolledig archief gestuurd. Waarschijnlijk kon hij een van de originelen niet lezen. Er is niets opgeslagen.",
+  "placesPrivacyTitle": "Wat de kaart verstuurt",
+  "placesPrivacyBody": "De kaartbeelden komen van OpenStreetMap, dat daardoor ziet welk gebied je bekijkt. Open je een speld, dan gaan de coördinaten ervan naar de plaatsnamendienst van de telefoon, meestal Google of Apple, om de naam van de plaats op te zoeken. Je foto's worden naar geen van beide gestuurd."
 }

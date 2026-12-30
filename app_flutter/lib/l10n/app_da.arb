@@ -432,5 +432,7 @@
   "errorAlbumChanging": "Albummet ændrer sig hele tiden på serveren, så dets filer kan ikke vises pålideligt. Prøv igen, når scanningen er færdig.",
   "welcomeResetStorage": "Nulstil gemte data",
   "welcomeResetStorageBody": "Dette fjerner gemte servere, logins, accepterede certifikater og indstillinger fra denne telefon. Billeder på serveren berøres ikke. Hvis telefonen lige er startet, så vent et øjeblik og prøv igen først.",
-  "errorAlbumArchiveBroken": "Serveren sendte et ufuldstændigt arkiv. Den kunne sandsynligvis ikke læse en af originalerne. Intet blev gemt."
+  "errorAlbumArchiveBroken": "Serveren sendte et ufuldstændigt arkiv. Den kunne sandsynligvis ikke læse en af originalerne. Intet blev gemt.",
+  "placesPrivacyTitle": "Hvad kortet sender",
+  "placesPrivacyBody": "Kortbillederne kommer fra OpenStreetMap, som derfor kan se, hvilket område du kigger på. Når du åbner en markør, sendes dens koordinater til telefonens stednavnetjeneste, som regel Google eller Apple, for at finde stedets navn. Dine billeder sendes ikke til nogen af dem."
 }

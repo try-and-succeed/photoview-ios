@@ -432,5 +432,7 @@
   "errorAlbumChanging": "O álbum está sempre a mudar no servidor, pelo que não é possível listar os seus ficheiros de forma fiável. Tente novamente quando a análise terminar.",
   "welcomeResetStorage": "Repor dados guardados",
   "welcomeResetStorageBody": "Serão removidos deste telemóvel os servidores, sessões, certificados aceites e definições guardados. As fotografias no servidor não são afetadas. Se o telemóvel acabou de ligar, aguarde um momento e tente primeiro novamente.",
-  "errorAlbumArchiveBroken": "O servidor enviou um arquivo incompleto. Provavelmente não conseguiu ler um dos originais. Nada foi guardado."
+  "errorAlbumArchiveBroken": "O servidor enviou um arquivo incompleto. Provavelmente não conseguiu ler um dos originais. Nada foi guardado.",
+  "placesPrivacyTitle": "O que o mapa envia",
+  "placesPrivacyBody": "As imagens do mapa vêm do OpenStreetMap, que assim vê que zona está a consultar. Quando abre um marcador, as suas coordenadas são enviadas para o serviço de nomes de locais do telemóvel, normalmente Google ou Apple, para encontrar o nome do local. As suas fotografias não são enviadas a nenhum dos dois."
 }

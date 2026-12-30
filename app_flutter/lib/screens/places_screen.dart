@@ -111,6 +111,25 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
     );
   }
 
+  /// The map is the one place where the app asks anyone but the user's own
+  /// server, so it says whom, and for what.
+  Future<void> _showPrivacy() => showDialog<void>(
+    context: context,
+    builder: (context) {
+      final l10n = AppLocalizations.of(context);
+      return AlertDialog(
+        title: Text(l10n.placesPrivacyTitle),
+        content: SingleChildScrollView(child: Text(l10n.placesPrivacyBody)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.actionClose),
+          ),
+        ],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context) {
     final markers = ref.watch(placesMarkersProvider);
@@ -126,6 +145,11 @@ class _PlacesScreenState extends ConsumerState<PlacesScreen> {
               label: Text(AppLocalizations.of(context).playAlbums),
               onPressed: () => _playVisible(loaded),
             ),
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            tooltip: AppLocalizations.of(context).placesPrivacyTitle,
+            onPressed: _showPrivacy,
+          ),
         ],
       ),
       body: markers.when(

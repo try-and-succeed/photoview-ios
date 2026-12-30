@@ -7,7 +7,7 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
-## 1.13.2 (70) — 2026-12-30
+## 1.13.2 (71) — 2026-12-30
 
 ### Fixed
 
@@ -29,6 +29,9 @@ shows the running version under Settings › Info.
   button that only shows an icon now says what it does.
 - With a large system font, the job count on the scanner screen no longer
   squeezes the title.
+- The places map has an info button that says which outside services it uses:
+  OpenStreetMap for the map images, and the phone's place name service for the
+  name of an opened pin. Photos are sent to neither.
 
 ## 1.13.1 (68) — 2026-12-30
 
