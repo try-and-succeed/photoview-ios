@@ -111,9 +111,9 @@ class _AlbumDownloadDialogState extends ConsumerState<_AlbumDownloadDialog> {
       try {
         outcome = await ref
             .read(mediaFileFetcherProvider)
-            .fetch(
+            .fetchAlbumZip(
               session,
-              albumDownloadPath(widget.albumId),
+              albumId: widget.albumId,
               fileName: widget.fileName,
               cancellation: _cancellation,
               onProgress: _onProgress,

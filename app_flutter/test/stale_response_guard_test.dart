@@ -160,5 +160,40 @@ void main() {
         reason: 'a dead request must not put the screen into an error state',
       );
     });
+
+    test('scrolling during a refresh asks for no page of the old list', () async {
+      final page = [for (var i = 0; i < 200; i++) _entry('$i')];
+      await firstPage(page);
+
+      container.invalidate(timelineProvider);
+      final rebuilt = container.read(timelineProvider.future);
+      await Future<void>.delayed(Duration.zero);
+      final loading = container.read(timelineProvider.notifier).loadMore();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(client.outstanding, 1, reason: 'only the refresh itself');
+      client.answer(page);
+      await rebuilt;
+      await loading;
+      expect(container.read(timelineProvider).value!.mediaCount, 200);
+    });
+
+    test('a photo that comes again across a page edge shows once', () async {
+      // A photo added on the server meanwhile moves the others down by one.
+      await firstPage([for (var i = 0; i < 200; i++) _entry('$i')]);
+
+      final notifier = container.read(timelineProvider.notifier);
+      final loading = notifier.loadMore();
+      await Future<void>.delayed(Duration.zero);
+      client.answer([_entry('199'), _entry('200')]);
+      await loading;
+
+      final data = container.read(timelineProvider).value!;
+      expect(data.mediaCount, 201);
+      expect(
+        [for (final group in data.groups) ...group.media].map((m) => m.id),
+        hasLength(201),
+      );
+    });
   });
 }

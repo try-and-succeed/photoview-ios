@@ -428,5 +428,9 @@
   "albumMetadataRefreshRunning": "Läser metadata…",
   "albumMetadataRefreshDone": "{refreshed} media uppdaterade",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} media uppdaterade, {failed} kunde inte läsas",
-  "albumMetadataRefreshFailed": "Det gick inte att läsa metadata: {error}"
+  "albumMetadataRefreshFailed": "Det gick inte att läsa metadata: {error}",
+  "errorAlbumChanging": "Albumet ändras hela tiden på servern, så dess filer kan inte listas tillförlitligt. Försök igen när skanningen är klar.",
+  "welcomeResetStorage": "Återställ sparade data",
+  "welcomeResetStorageBody": "Detta tar bort sparade servrar, inloggningar, godkända certifikat och inställningar från den här telefonen. Bilder på servern påverkas inte. Om telefonen precis har startat, vänta en stund och försök igen först.",
+  "errorAlbumArchiveBroken": "Servern skickade ett ofullständigt arkiv. Den kunde troligen inte läsa ett av originalen. Inget sparades."
 }

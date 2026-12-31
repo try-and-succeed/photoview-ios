@@ -257,7 +257,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(albumProvider(albumId).future),
         child: LoadMoreOnScroll(
-          hasMore: album.valueOrNull?.hasMore ?? false,
+          hasMore: album.valueOrNull?.loadsOnScroll ?? false,
           onLoadMore: () => ref.read(albumProvider(albumId).notifier).loadMore(),
           child: ScrollableView(
             // See the note in timeline_screen.dart: a short list would
@@ -317,13 +317,14 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen> {
                         ),
                       ),
                     ),
-                    if (data.loadingMore)
-                      const SliverToBoxAdapter(
-                        child: Padding(
-                          padding: EdgeInsets.all(24),
-                          child: Center(child: CircularProgressIndicator()),
-                        ),
+                    SliverToBoxAdapter(
+                      child: PageFooter(
+                        loading: data.loadingMore,
+                        error: data.pageError,
+                        onRetry: () =>
+                            ref.read(albumProvider(albumId).notifier).loadMore(),
                       ),
+                    ),
                   ],
                 ],
               ),

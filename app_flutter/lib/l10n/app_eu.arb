@@ -428,5 +428,9 @@
   "albumMetadataRefreshRunning": "Metadatuak irakurtzen…",
   "albumMetadataRefreshDone": "Eguneratutako elementuak: {refreshed}",
   "albumMetadataRefreshDoneWithFailures": "Eguneratutako elementuak: {refreshed}; irakurri ezin izan direnak: {failed}",
-  "albumMetadataRefreshFailed": "Ezin izan dira metadatuak irakurri: {error}"
+  "albumMetadataRefreshFailed": "Ezin izan dira metadatuak irakurri: {error}",
+  "errorAlbumChanging": "Albuma etengabe aldatzen ari da zerbitzarian, eta ezin dira haren fitxategiak modu fidagarrian zerrendatu. Saiatu berriro eskaneatzea amaitzean.",
+  "welcomeResetStorage": "Berrezarri gordetako datuak",
+  "welcomeResetStorageBody": "Gordetako zerbitzariak, saioak, onartutako ziurtagiriak eta ezarpenak telefono honetatik kenduko dira. Zerbitzariko argazkiei ez die eragiten. Telefonoa piztu berri bada, itxaron une batez eta saiatu berriro lehenik.",
+  "errorAlbumArchiveBroken": "Zerbitzariak artxibo osatugabea bidali du. Ziurrenik ezin izan du jatorrizkoetako bat irakurri. Ez da ezer gorde."
 }

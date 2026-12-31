@@ -428,5 +428,9 @@
   "albumMetadataRefreshRunning": "メタデータを読み込み中…",
   "albumMetadataRefreshDone": "{refreshed} 件のメディアを更新しました",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} 件のメディアを更新しました。{failed} 件は読み込めませんでした",
-  "albumMetadataRefreshFailed": "メタデータを読み込めませんでした: {error}"
+  "albumMetadataRefreshFailed": "メタデータを読み込めませんでした: {error}",
+  "errorAlbumChanging": "サーバー上のアルバムが変更され続けているため、ファイルを正確に一覧できません。スキャンが終わってからもう一度お試しください。",
+  "welcomeResetStorage": "保存データをリセット",
+  "welcomeResetStorageBody": "保存済みのサーバー、ログイン、承認した証明書、設定がこの端末から削除されます。サーバー上の写真には影響しません。端末を起動した直後の場合は、少し待ってからまず再試行してください。",
+  "errorAlbumArchiveBroken": "サーバーから不完全なアーカイブが送られました。オリジナルの一つを読み取れなかった可能性があります。何も保存されていません。"
 }

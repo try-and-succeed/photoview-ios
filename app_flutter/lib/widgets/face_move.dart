@@ -560,15 +560,17 @@ class _PickPersonDialogState extends ConsumerState<PickPersonDialog> {
       // FaceGroupsNotifier), so further pages hold only the unnamed, which a
       // name never matches.
       return LoadMoreOnScroll(
-        hasMore: query.isEmpty && data.hasMore,
+        hasMore: query.isEmpty && data.loadsOnScroll,
         onLoadMore: () => ref.read(faceGroupsProvider.notifier).loadMore(),
         child: ListView.builder(
-          itemCount: others.length + (data.loadingMore ? 1 : 0),
+          itemCount: others.length + 1,
           itemBuilder: (context, index) {
             if (index >= others.length) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
-                child: Center(child: CircularProgressIndicator()),
+              return PageFooter(
+                loading: data.loadingMore,
+                // A name is looked for among those already loaded.
+                error: query.isEmpty ? data.pageError : null,
+                onRetry: () => ref.read(faceGroupsProvider.notifier).loadMore(),
               );
             }
 

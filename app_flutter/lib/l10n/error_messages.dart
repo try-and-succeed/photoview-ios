@@ -74,5 +74,7 @@ String _problem(AppLocalizations l10n, ApiProblem problem, String? detail) {
     ApiProblem.invalidMapJson => l10n.errorInvalidMapJson,
     ApiProblem.invalidMapShape => l10n.errorInvalidMapShape,
     ApiProblem.scanRefused => l10n.errorScanRefused,
+    ApiProblem.albumChanging => l10n.errorAlbumChanging,
+    ApiProblem.archiveBroken => l10n.errorAlbumArchiveBroken,
   };
 }

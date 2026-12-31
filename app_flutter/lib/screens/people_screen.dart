@@ -194,7 +194,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             hasMore:
                 query.isEmpty &&
                 !onlyUnverified &&
-                (faces.valueOrNull?.hasMore ?? false),
+                (faces.valueOrNull?.loadsOnScroll ?? false),
             onLoadMore: () => ref.read(faceGroupsProvider.notifier).loadMore(),
             child: ScrollableView(
               // See the note in timeline_screen.dart: a short list would otherwise
@@ -337,11 +337,13 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                             ),
                           ),
                         ),
-                      if (data.loadingMore && query.isEmpty && !onlyUnverified)
-                        const SliverToBoxAdapter(
-                          child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Center(child: CircularProgressIndicator()),
+                      if (query.isEmpty && !onlyUnverified)
+                        SliverToBoxAdapter(
+                          child: PageFooter(
+                            loading: data.loadingMore,
+                            error: data.pageError,
+                            onRetry: () =>
+                                ref.read(faceGroupsProvider.notifier).loadMore(),
                           ),
                         ),
                     ];

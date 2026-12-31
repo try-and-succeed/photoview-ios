@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:photoview/api/client.dart';
 import 'package:photoview/api/media_files.dart';
 import 'package:photoview/api/models.dart';
+import 'package:photoview/api/queries.dart';
 import 'package:photoview/api/session.dart';
 import 'package:photoview/api/settings_store.dart';
 import 'package:photoview/screens/sync_pairs_screen.dart';
@@ -68,6 +69,9 @@ class _AlbumClient extends PhotoviewClient {
   final Map<String, List<({String id, String title})>> subAlbums;
   final pages = <(String, int)>[];
 
+  /// Runs before each answer, to change the album between two pages.
+  void Function(int request)? beforeAnswer;
+
   @override
   Future<SyncAlbumPage> syncAlbumPage({
     required String albumId,
@@ -75,6 +79,7 @@ class _AlbumClient extends PhotoviewClient {
     required int offset,
   }) async {
     pages.add((albumId, offset));
+    beforeAnswer?.call(pages.length);
     final all = media[albumId] ?? const [];
     return SyncAlbumPage(
       title: albumId,
@@ -320,7 +325,72 @@ void main() {
       expect(files.map((f) => f.path), isNot(contains('clip.mp4')));
       expect(files.map((f) => f.path), contains('Day_ 1/in sub.jpg'));
       expect(files.map((f) => f.path), contains('Day_ 1/Evening/deeper.jpg'));
-      expect(client.pages, [('a', 0), ('a', syncPageSize), ('s', 0), ('t', 0)]);
+      // The second page starts with the first one's last file, to tell
+      // whether the album changed in between.
+      expect(client.pages, [
+        ('a', 0),
+        ('a', syncPageSize - 1),
+        ('s', 0),
+        ('t', 0),
+      ]);
+    });
+
+    test('asks for the files in an order of its own', () {
+      // Without one the server's database may change the order between two
+      // pages, and a file that is skipped counts as gone from the server.
+      expect(
+        syncAlbumQuery,
+        contains('order: {order_by: "id", order_direction: ASC}'),
+      );
+    });
+
+    SyncMedia numbered(int i) => SyncMedia(
+      id: '$i',
+      title: 'p$i.jpg',
+      type: MediaType.photo,
+      url: '/api/photo/$i',
+      size: 1,
+    );
+
+    test('a file removed on the server between two pages hides no other, so '
+        'none is proposed for deletion', () async {
+      final album = [for (var i = 0; i < syncPageSize + 100; i++) numbered(i)];
+      final client = _AlbumClient(media: {'a': album});
+      client.beforeAnswer = (request) {
+        if (request == 2) album.removeAt(3);
+      };
+
+      final files = await collectRemoteFiles(client, _pair);
+
+      expect(files.map((f) => f.path).toSet(), {
+        for (final media in album) media.title,
+      });
+      final plan = planSync(
+        pair: _pair.copyWith(deleteMissing: true),
+        remote: files,
+        local: [
+          for (var i = 0; i < syncPageSize + 100; i++) _file('p$i.jpg', 1),
+        ],
+      );
+      expect(plan.deletions.map((d) => d.path), ['p3.jpg']);
+    });
+
+    test('an album that never stops changing is an error, not a list with '
+        'holes', () async {
+      final album = [for (var i = 0; i < syncPageSize * 2; i++) numbered(i)];
+      final client = _AlbumClient(media: {'a': album});
+      client.beforeAnswer = (_) => album.removeAt(0);
+
+      await expectLater(
+        collectRemoteFiles(client, _pair),
+        throwsA(
+          isA<ApiException>().having(
+            (e) => e.problem,
+            'problem',
+            ApiProblem.albumChanging,
+          ),
+        ),
+      );
     });
 
     test('gives files that would share a path one each, the same whatever '

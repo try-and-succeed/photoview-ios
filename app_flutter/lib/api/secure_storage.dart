@@ -17,3 +17,23 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 const photoviewSecureStorage = FlutterSecureStorage(
   aOptions: AndroidOptions(resetOnError: false, migrateWithBackup: true),
 );
+
+/// Whether everything stored can be read right now.
+Future<bool> secureStorageWorks() async {
+  try {
+    await photoviewSecureStorage.readAll();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Deletes everything stored, and the key it was encrypted with.
+///
+/// The way out when the key is lost for good — data restored from a backup
+/// comes without it — and every call fails from then on. Only for a user who
+/// asked for it. `resetOnError` is what lets the plugin start over with a new
+/// key; without it, even deleting fails.
+Future<void> resetSecureStorage() => const FlutterSecureStorage(
+  aOptions: AndroidOptions(resetOnError: true, migrateWithBackup: true),
+).deleteAll();

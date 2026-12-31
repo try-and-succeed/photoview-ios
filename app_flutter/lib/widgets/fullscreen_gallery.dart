@@ -843,11 +843,25 @@ class _VideoPageState extends ConsumerState<_VideoPage> {
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) {
         _reportFailure();
+        final l10n = AppLocalizations.of(context);
         return Center(
-          child: Text(
-            describeError(error, AppLocalizations.of(context)),
-            style: const TextStyle(color: Colors.white70),
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                describeError(error, l10n),
+                style: const TextStyle(color: Colors.white70),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.tonal(
+                onPressed: () {
+                  _failed = false;
+                  ref.invalidate(mediaDetailsProvider(widget.mediaId));
+                },
+                child: Text(l10n.actionRetry),
+              ),
+            ],
           ),
         );
       },

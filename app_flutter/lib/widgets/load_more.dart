@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'async_states.dart';
+
 /// How close to the bottom the user has to be before the next page is asked
 /// for, in pixels of unscrolled content.
 ///
@@ -89,5 +91,34 @@ class LoadMoreIndicator extends StatelessWidget {
       padding: EdgeInsets.all(24),
       child: Center(child: CircularProgressIndicator()),
     );
+  }
+}
+
+/// The end of a list loaded page by page: a spinner while the next page is on
+/// its way, or why it did not come, with a retry. Nothing otherwise.
+class PageFooter extends StatelessWidget {
+  final bool loading;
+  final Object? error;
+  final VoidCallback onRetry;
+
+  const PageFooter({
+    super.key,
+    required this.loading,
+    required this.error,
+    required this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (error case final error?) {
+      return ErrorMessage.forError(error, onRetry: onRetry);
+    }
+    return const SizedBox.shrink();
   }
 }

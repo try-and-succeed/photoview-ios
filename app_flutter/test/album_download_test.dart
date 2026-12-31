@@ -50,7 +50,10 @@ class _ScriptedFetcher extends MediaFileFetcher {
 
     final outcome = await finish.future;
     if (outcome is Exception) throw outcome;
-    return File('${directory.path}/$fileName')..writeAsBytesSync([80, 75]);
+    return File('${directory.path}/$fileName')..writeAsBytesSync([
+      // An empty but complete ZIP.
+      0x50, 0x4B, 5, 6, ...List.filled(18, 0),
+    ]);
   }
 }
 

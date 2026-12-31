@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'secure_storage.dart';
+import 'session.dart' show StorageUnavailable;
 import 'trusted_cas.dart';
 
 /// A certificate the user has been shown and has explicitly accepted.
@@ -116,8 +117,14 @@ class TrustedCertificateStore {
   /// Writing second would let a failed write leave the running app trusting a
   /// certificate the store does not know about — or, worse, distrusting one it
   /// still holds, so a revoked pin returns after a restart.
+  ///
+  /// Throws [StorageUnavailable] when it failed.
   Future<void> _commit(Map<String, String> next) async {
-    await _persist(next);
+    try {
+      await _persist(next);
+    } catch (error) {
+      throw StorageUnavailable(error);
+    }
     _accepted
       ..clear()
       ..addAll(next);

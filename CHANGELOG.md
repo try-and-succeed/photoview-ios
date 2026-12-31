@@ -7,6 +7,40 @@ Every change raises `version:` in [`app_flutter/pubspec.yaml`](./app_flutter/pub
 — the name and the build number after the `+` — and gets an entry here. The app
 shows the running version under Settings › Info.
 
+## 1.13.1 (68) — 2026-12-30
+
+### Fixed
+
+- **Copying to the phone no longer proposes files for deletion that the server
+  still has.** Albums with more than 500 files are read in several pages, and
+  a change on the server in between could make files drop out of the list.
+  The app now asks for a fixed order, notices when the album changed and
+  reads it again; if it keeps changing, it says so instead of going on with
+  a list that has holes.
+- **Signing in works after moving to a new phone.** Android backed up the
+  saved sign-ins, but not the key they are encrypted with, and with such a
+  backup restored nothing could be saved any more. The app no longer takes
+  part in the backup. If the phone's secure storage cannot be read all the
+  same, the sign-in screen offers to reset it after asking.
+- **Scrolling on while a list is being refreshed no longer mixes old and
+  new.** The timeline could show photos twice, and an album could go back to
+  its old content.
+- **A short network failure while scrolling no longer throws the list away.**
+  Timeline, albums, people and the photos to review keep what is loaded and
+  show the reason at the end, with a retry that goes on from there.
+- **A photo opened during a short network failure recovers.** It used to stay
+  blurred, without details or downloads, until the next sign-in; now it is
+  asked for again the next time it is opened. The info sheet and videos
+  offer a retry.
+- **An incomplete album ZIP is no longer reported as saved.** If the server
+  cannot read one of the originals, it breaks the archive off without an
+  error. The app now notices, says so and saves nothing.
+- **iPhone: "Save Image" in the share sheet** asks for access to the photo
+  library, for which the app gave no reason. iOS ends an app for that.
+- **Starting a scan of a large library no longer reports a failure while the
+  scan runs.** The app waits up to five minutes for the server, which
+  answers only after going through the folders, instead of one.
+
 ## 1.13.0 (60) — 2026-12-30
 
 ### Added

@@ -428,5 +428,9 @@
   "albumMetadataRefreshRunning": "Læser metadata…",
   "albumMetadataRefreshDone": "{refreshed} medier opdateret",
   "albumMetadataRefreshDoneWithFailures": "{refreshed} medier opdateret, {failed} kunne ikke læses",
-  "albumMetadataRefreshFailed": "Indlæsning af metadata mislykkedes: {error}"
+  "albumMetadataRefreshFailed": "Indlæsning af metadata mislykkedes: {error}",
+  "errorAlbumChanging": "Albummet ændrer sig hele tiden på serveren, så dets filer kan ikke vises pålideligt. Prøv igen, når scanningen er færdig.",
+  "welcomeResetStorage": "Nulstil gemte data",
+  "welcomeResetStorageBody": "Dette fjerner gemte servere, logins, accepterede certifikater og indstillinger fra denne telefon. Billeder på serveren berøres ikke. Hvis telefonen lige er startet, så vent et øjeblik og prøv igen først.",
+  "errorAlbumArchiveBroken": "Serveren sendte et ufuldstændigt arkiv. Den kunne sandsynligvis ikke læse en af originalerne. Intet blev gemt."
 }

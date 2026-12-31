@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -75,6 +76,33 @@ Future<void> discardDownload(File file) async {
 String albumDownloadPath(String albumId) =>
     '/api/download/album/${Uri.encodeComponent(albumId)}/original';
 
+/// Whether [file] ends as a ZIP does: with the end record, which is written
+/// last, and nothing after it but the comment it announces.
+bool _isCompleteZip(File file) {
+  const recordSize = 22;
+  const longestComment = 0xFFFF;
+
+  final reader = file.openSync();
+  try {
+    final length = reader.lengthSync();
+    final size = min(length, recordSize + longestComment);
+    reader.setPositionSync(length - size);
+    final tail = reader.readSync(size);
+    for (var at = size - recordSize; at >= 0; at--) {
+      if (tail[at] == 0x50 &&
+          tail[at + 1] == 0x4B &&
+          tail[at + 2] == 5 &&
+          tail[at + 3] == 6 &&
+          tail[at + 20] + (tail[at + 21] << 8) == size - at - recordSize) {
+        return true;
+      }
+    }
+    return false;
+  } finally {
+    reader.closeSync();
+  }
+}
+
 /// The file name an album's ZIP is saved under: its title.
 String albumZipFileName(String albumTitle) {
   final name = _safeName(albumTitle);
@@ -146,6 +174,35 @@ class MediaFileFetcher {
     } finally {
       if (via == null) client.close();
     }
+  }
+
+  /// Downloads the originals of an album as one ZIP, like [fetch].
+  ///
+  /// The server packs while it sends, so it has answered 200 long before it
+  /// may come across a file it cannot read. It then stops, and only the end
+  /// of the archive tells: without its end record this throws, and nothing is
+  /// left of the file.
+  Future<File> fetchAlbumZip(
+    Session session, {
+    required String albumId,
+    required String fileName,
+    void Function(int received)? onProgress,
+    DownloadCancellation? cancellation,
+  }) async {
+    final file = await fetch(
+      session,
+      albumDownloadPath(albumId),
+      fileName: fileName,
+      onProgress: onProgress,
+      cancellation: cancellation,
+    );
+    if (_isCompleteZip(file)) return file;
+
+    await discardDownload(file);
+    throw const ApiException(
+      'The server sent an incomplete archive',
+      problem: ApiProblem.archiveBroken,
+    );
   }
 
   /// A client for several [fetch] calls in a row, which the caller closes.

@@ -5,12 +5,17 @@ import 'package:http/http.dart' as http;
 
 import '../api/client.dart';
 import '../api/media_files.dart';
+import '../api/models.dart';
 import '../api/session.dart';
 import 'sync_folders.dart';
 import 'sync_pair.dart';
 
 /// How many files of an album are asked for at once.
 const syncPageSize = 500;
+
+/// How often an album is read from its start again because it changed between
+/// two pages, before giving up.
+const syncAlbumAttempts = 5;
 
 /// Every file the server has for [pair], with the path it gets in the
 /// picked folder: the album's own files at the top, each sub-album's in a
@@ -20,6 +25,9 @@ const syncPageSize = 500;
 /// Files the server offers no original for are in it without an address:
 /// nothing to copy, but not missing on the server either. Two files that
 /// would get the same path are told apart (see [_withOwnPaths]).
+///
+/// The list is complete or there is none: what is missing from it may be
+/// deleted from the phone (see [SyncPair.deleteMissing]).
 Future<List<RemoteFile>> collectRemoteFiles(
   PhotoviewClient client,
   SyncPair pair, {
@@ -33,44 +41,85 @@ Future<List<RemoteFile>> collectRemoteFiles(
   while (queue.isNotEmpty) {
     if (isCancelled?.call() ?? false) throw const DownloadCancelledException();
     final album = queue.removeAt(0);
-    var offset = 0;
-    while (true) {
-      final page = await client.syncAlbumPage(
-        albumId: album.id,
-        limit: syncPageSize,
-        offset: offset,
-      );
-      for (final media in page.media) {
-        final name = safeFileName(media.title);
-        if (name.isEmpty || !pair.takes(name, media.type)) continue;
-        files.add((
-          id: media.id,
-          file: RemoteFile(
-            path: album.path.isEmpty ? name : '${album.path}/$name',
-            url: media.url,
-            size: media.size,
-          ),
+    final content = await _readAlbum(
+      client,
+      album.id,
+      isCancelled: isCancelled,
+      onProgress: (read) => onProgress?.call(albums, files.length + read),
+    );
+    for (final media in content.media) {
+      final name = safeFileName(media.title);
+      if (name.isEmpty || !pair.takes(name, media.type)) continue;
+      files.add((
+        id: media.id,
+        file: RemoteFile(
+          path: album.path.isEmpty ? name : '${album.path}/$name',
+          url: media.url,
+          size: media.size,
+        ),
+      ));
+    }
+    if (pair.subAlbums) {
+      for (final sub in content.subAlbums) {
+        final name = safeFileName(sub.title);
+        final folder = name.isEmpty ? sub.id : name;
+        queue.add((
+          id: sub.id,
+          path: album.path.isEmpty ? folder : '${album.path}/$folder',
         ));
       }
-      if (offset == 0 && pair.subAlbums) {
-        for (final sub in page.subAlbums) {
-          final name = safeFileName(sub.title);
-          final folder = name.isEmpty ? sub.id : name;
-          queue.add((
-            id: sub.id,
-            path: album.path.isEmpty ? folder : '${album.path}/$folder',
-          ));
-        }
-      }
-      onProgress?.call(albums, files.length);
-      if (page.media.length < syncPageSize) break;
-      offset += page.media.length;
     }
     albums++;
     onProgress?.call(albums, files.length);
   }
 
   return _withOwnPaths(files);
+}
+
+/// All media of one album, page by page, and its sub-albums.
+///
+/// Pages are counted by position, so a file that leaves the album meanwhile —
+/// during a scan, say — moves the ones after it up, and the next page would
+/// skip one. Each page therefore starts with the last file of the one before:
+/// if another file is in its place, the album changed and is read again.
+Future<SyncAlbumPage> _readAlbum(
+  PhotoviewClient client,
+  String albumId, {
+  required bool Function()? isCancelled,
+  required void Function(int read) onProgress,
+}) async {
+  attempts:
+  for (var attempt = 0; attempt < syncAlbumAttempts; attempt++) {
+    SyncAlbumPage? first;
+    final media = <SyncMedia>[];
+    while (true) {
+      if (isCancelled?.call() ?? false) throw const DownloadCancelledException();
+      final page = await client.syncAlbumPage(
+        albumId: albumId,
+        limit: syncPageSize,
+        offset: media.isEmpty ? 0 : media.length - 1,
+      );
+      if (first == null) {
+        first = page;
+        media.addAll(page.media);
+      } else {
+        if (page.media.firstOrNull?.id != media.last.id) continue attempts;
+        media.addAll(page.media.skip(1));
+      }
+      onProgress(media.length);
+      if (page.media.length < syncPageSize) {
+        return SyncAlbumPage(
+          title: first.title,
+          media: media,
+          subAlbums: first.subAlbums,
+        );
+      }
+    }
+  }
+  throw const ApiException(
+    'The album keeps changing on the server',
+    problem: ApiProblem.albumChanging,
+  );
 }
 
 /// [files] with a path of its own for each.

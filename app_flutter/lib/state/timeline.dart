@@ -32,24 +32,36 @@ class TimelineData {
   final bool hasMore;
   final bool loadingMore;
 
+  /// Why the page after these could not be loaded. What is there stays, and
+  /// that page can still be asked for.
+  final Object? pageError;
+
   const TimelineData({
     this.groups = const [],
     this.mediaCount = 0,
     this.hasMore = true,
     this.loadingMore = false,
+    this.pageError,
   });
 
+  /// [pageError] is dropped unless given: any other change is past it.
   TimelineData copyWith({
     List<TimelineGroup>? groups,
     int? mediaCount,
     bool? hasMore,
     bool? loadingMore,
+    Object? pageError,
   }) => TimelineData(
     groups: groups ?? this.groups,
     mediaCount: mediaCount ?? this.mediaCount,
     hasMore: hasMore ?? this.hasMore,
     loadingMore: loadingMore ?? this.loadingMore,
+    pageError: pageError,
   );
+
+  /// Whether to load on by itself while scrolling. Not after a failure: being
+  /// near the end would ask again at once, and again.
+  bool get loadsOnScroll => hasMore && pageError == null;
 }
 
 /// Collapses the flat timeline into runs of consecutive media that share an
@@ -84,6 +96,18 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
     with StaleResponseGuard {
   final List<TimelineMedia> _loaded = [];
 
+  /// Where the next page starts. Counts what the server sent, which can be
+  /// more than [_loaded] holds: see [_append].
+  var _offset = 0;
+
+  /// Adds [page] without the media already there: one added on the server
+  /// meanwhile moves the others down, and some then come again.
+  void _append(List<TimelineMedia> page) {
+    _offset += page.length;
+    final known = {for (final item in _loaded) item.media.id};
+    _loaded.addAll(page.where((item) => known.add(item.media.id)));
+  }
+
   @override
   Future<TimelineData> build() async {
     beginGeneration(ref);
@@ -94,6 +118,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
     final bound = timelineBoundFor(ref.watch(timelineFromDayProvider));
 
     _loaded.clear();
+    _offset = 0;
     final page = await ref.guarded(
       (c) => c.timeline(limit: _pageSize, offset: 0, fromDate: bound),
     );
@@ -109,7 +134,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
         hasMore: page.length >= _pageSize,
       );
     }
-    _loaded.addAll(page);
+    _append(page);
 
     return TimelineData(
       groups: groupTimeline(_loaded),
@@ -119,6 +144,10 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
   }
 
   Future<void> loadMore() async {
+    // Not during a refresh: [_loaded] is empty then, and the page would be
+    // the first one a second time.
+    if (state.isLoading) return;
+
     final current = state.valueOrNull;
     if (current == null || !current.hasMore || current.loadingMore) return;
 
@@ -129,7 +158,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
       final page = await ref.guardedRead(
         (c) => c.timeline(
           limit: _pageSize,
-          offset: _loaded.length,
+          offset: _offset,
           // Read rather than watched: this runs from a scroll, not a build,
           // and the day in force is the one this list was built from.
           fromDate: timelineBoundFor(ref.read(timelineFromDayProvider)),
@@ -140,7 +169,7 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
       // late page appended here would corrupt the accumulated timeline even if
       // the state assignment were skipped.
       if (movedOn(generation)) return;
-      _loaded.addAll(page);
+      _append(page);
 
       state = AsyncData(
         TimelineData(
@@ -150,9 +179,9 @@ class TimelineNotifier extends AsyncNotifier<TimelineData>
           loadingMore: false,
         ),
       );
-    } catch (error, stack) {
+    } catch (error) {
       if (movedOn(generation)) return;
-      state = AsyncError(error, stack);
+      state = AsyncData(current.copyWith(loadingMore: false, pageError: error));
     }
   }
 

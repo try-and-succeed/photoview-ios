@@ -243,8 +243,8 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
   /// Held alive for the whole call — see [_keptAlive]. The album screen starts
   /// a scan with a bare `ref.read`, which creates no listener, so without it
   /// this provider is torn down while the request is in flight; and
-  /// `scanAlbum` has a two-minute timeout, so that is the ordinary case rather
-  /// than a race.
+  /// `scanAlbum` waits for minutes (see [scanAlbumTimeout]), so that is the
+  /// ordinary case rather than a race.
   ///
   /// A second request for an album whose scan is still being requested joins
   /// the first instead of sending another. The button stays tappable while the
