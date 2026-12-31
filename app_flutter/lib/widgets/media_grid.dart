@@ -154,79 +154,89 @@ class MediaThumbnail extends StatelessWidget {
     final picking = selection?.isActive ?? false;
     final ticked = selection?.contains(item) ?? false;
 
-    return GestureDetector(
-      // The picture first: it is what the tap was about. Camera data,
-      // downloads and links sit behind the gallery's info button, which is
-      // where they are wanted far less often. While picking, though, a tap
-      // is a tick — opening a photo from under the user's finger mid-choice
-      // would be the surprise.
-      onTap: () => picking
-          ? selection!.onToggle(item)
-          : showFullscreenGallery(
-              context,
-              media: media,
-              initialIndex: index,
-              showFaces: showFacesInGallery,
-              showAlbumLink: albumLinkInGallery,
-            ),
-      onLongPress: selection == null ? null : () => selection.onToggle(item),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          ProtectedImage(
-            url: item.thumbnail?.url,
-            blurhash: item.blurhash,
+    // The picture says nothing to a screen reader; its name does.
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        selected: picking ? ticked : null,
+        label: item.title.isEmpty
+            ? AppLocalizations.of(context).untitledMedia
+            : item.title,
+        child: GestureDetector(
+          // The picture first: it is what the tap was about. Camera data,
+          // downloads and links sit behind the gallery's info button, which is
+          // where they are wanted far less often. While picking, though, a tap
+          // is a tick — opening a photo from under the user's finger mid-choice
+          // would be the surprise.
+          onTap: () => picking
+              ? selection!.onToggle(item)
+              : showFullscreenGallery(
+                  context,
+                  media: media,
+                  initialIndex: index,
+                  showFaces: showFacesInGallery,
+                  showAlbumLink: albumLinkInGallery,
+                ),
+          onLongPress: selection == null ? null : () => selection.onToggle(item),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              ProtectedImage(
+                url: item.thumbnail?.url,
+                blurhash: item.blurhash,
+              ),
+              if (ticked)
+                ColoredBox(
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
+                ),
+              if (item.type == MediaType.video)
+                const Center(
+                  child: Icon(
+                    Icons.play_arrow,
+                    size: 32,
+                    color: Colors.white,
+                    shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+                  ),
+                ),
+              if (badge case final badge?)
+                Positioned(
+                  top: 4,
+                  left: 4,
+                  child: Icon(
+                    badge.icon,
+                    size: 18,
+                    color: badge.color,
+                    semanticLabel: badge.label,
+                    shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
+                  ),
+                ),
+              if (item.favorite)
+                const Positioned(
+                  top: 4,
+                  right: 4,
+                  child: Icon(
+                    Icons.favorite,
+                    size: 16,
+                    color: Colors.white,
+                    shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
+                  ),
+                ),
+              // Shown for every tile while picking, ticked or not: an empty
+              // circle is what says the tile can be chosen at all.
+              if (picking)
+                Positioned(
+                  bottom: 4,
+                  left: 4,
+                  child: Icon(
+                    ticked ? Icons.check_circle : Icons.circle_outlined,
+                    size: 22,
+                    color: Colors.white,
+                    shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
+                  ),
+                ),
+            ],
           ),
-          if (ticked)
-            ColoredBox(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.35),
-            ),
-          if (item.type == MediaType.video)
-            const Center(
-              child: Icon(
-                Icons.play_arrow,
-                size: 32,
-                color: Colors.white,
-                shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
-              ),
-            ),
-          if (badge case final badge?)
-            Positioned(
-              top: 4,
-              left: 4,
-              child: Icon(
-                badge.icon,
-                size: 18,
-                color: badge.color,
-                semanticLabel: badge.label,
-                shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
-              ),
-            ),
-          if (item.favorite)
-            const Positioned(
-              top: 4,
-              right: 4,
-              child: Icon(
-                Icons.favorite,
-                size: 16,
-                color: Colors.white,
-                shadows: [Shadow(blurRadius: 6, color: Colors.black54)],
-              ),
-            ),
-          // Shown for every tile while picking, ticked or not: an empty
-          // circle is what says the tile can be chosen at all.
-          if (picking)
-            Positioned(
-              bottom: 4,
-              left: 4,
-              child: Icon(
-                ticked ? Icons.check_circle : Icons.circle_outlined,
-                size: 22,
-                color: Colors.white,
-                shadows: const [Shadow(blurRadius: 6, color: Colors.black87)],
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }

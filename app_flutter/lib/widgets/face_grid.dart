@@ -4,33 +4,10 @@ import 'package:intl/intl.dart';
 import '../api/models.dart';
 import '../l10n/app_localizations.dart';
 import '../screens/person_screen.dart';
+import '../util/line_height.dart';
 import 'protected_image.dart';
 
 const _thumbnailSize = 100.0;
-
-/// Room for the one line under a face, at the size it will actually be drawn.
-///
-/// Measured rather than reckoned from the font size: the theme leaves the
-/// line height unset, so it comes from the font's own metrics, and the system
-/// font setting scales all of it. A factor guessed here was wrong by four
-/// hundredths of a pixel, which is still an overflow.
-double _labelHeight(BuildContext context) {
-  final painter = TextPainter(
-    text: TextSpan(
-      // Something with an ascender and a descender, so the line is as tall as
-      // it ever gets.
-      text: 'Ag',
-      style: Theme.of(context).textTheme.bodySmall,
-    ),
-    textScaler: MediaQuery.textScalerOf(context),
-    // From the context, not a constant: Arabic and Hebrew are among the
-    // languages this app is translated into.
-    textDirection: Directionality.of(context),
-    maxLines: 1,
-  )..layout();
-
-  return painter.height;
-}
 
 /// Leaves a margin around the detected face rather than cropping tight to it.
 const _scaleMultiplier = 0.65;
@@ -55,7 +32,10 @@ class FaceSliverGrid extends StatelessWidget {
         maxCrossAxisExtent: 140,
         crossAxisSpacing: 16,
         mainAxisSpacing: 20,
-        mainAxisExtent: _thumbnailSize + 6 + _labelHeight(context),
+        mainAxisExtent:
+            _thumbnailSize +
+            6 +
+            lineHeight(context, Theme.of(context).textTheme.bodySmall),
       ),
       itemCount: faceGroups.length,
       itemBuilder: (context, index) {

@@ -43,6 +43,32 @@ void main() {
   // the queue is scrolled, which is why it sits above the list.
   const summary = 'Jobs left: 2,200 · Scanning: 2 · Waiting: 2,198';
 
+  testWidgets('the count takes no room from the title with a large system font', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authProvider.overrideWith(_FixedAuth.new),
+          clientProvider.overrideWithValue(_LongQueueClient()),
+        ],
+        child: localizedApp(home: const ScannerScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      tester.getSize(find.byType(NavigationToolbar)).height,
+      kToolbarHeight,
+    );
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a long queue has a scrollbar that stays and can be dragged, '
       'and a count that stays above it', (tester) async {
     await tester.pumpWidget(

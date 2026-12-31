@@ -96,6 +96,7 @@ class TimelineScreen extends ConsumerWidget {
                 const MediaLayoutButton(),
                 IconButton(
                   icon: const Icon(Icons.search),
+                  tooltip: MaterialLocalizations.of(context).searchFieldLabel,
                   onPressed: () => showPhotoviewSearch(context),
                 ),
               ],

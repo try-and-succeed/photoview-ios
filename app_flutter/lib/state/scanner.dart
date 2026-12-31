@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../api/capabilities.dart';
 import '../api/models.dart';
+import 'album_tree.dart';
 import 'auth.dart';
 import 'capabilities.dart';
 import 'library.dart';
@@ -337,7 +338,8 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
   ///
   /// Albums are dropped whole — a file deleted on disk stayed on screen until
   /// the user signed out, because nothing ever asked the server again — and so
-  /// is the album list, whose covers and members change with it.
+  /// is the album list, whose covers and members change with it. The album
+  /// tree is read again in place, so it stays as far unfolded as it was.
   ///
   /// The timeline and the people list are deliberately left alone: both are
   /// paginated, both would jump back to the top under a user who may be deep
@@ -346,6 +348,10 @@ class ScannerNotifier extends AutoDisposeNotifier<ScannerState>
   void _libraryChanged() {
     ref.invalidate(albumProvider);
     ref.invalidate(myAlbumsProvider);
+    // Only one that is there: reading it would load a tree nobody opened.
+    if (ref.exists(albumTreeProvider)) {
+      unawaited(ref.read(albumTreeProvider.notifier).reload());
+    }
   }
 
   /// Asks the server to stop one album's job.

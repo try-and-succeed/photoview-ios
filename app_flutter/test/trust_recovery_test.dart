@@ -26,6 +26,7 @@ final _testSession = Session(
 
 final _certificate = TrustedCertificate(
   host: 'photoview.lan',
+  port: 443,
   sha256: 'aa' * 32,
   subject: 'CN=photoview.lan',
   issuer: 'CN=Caddy Local Authority',

@@ -71,6 +71,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build apk --debug
+      # What is handed out is the release build, and only that one is shrunk:
+      # code removed by mistake would show up nowhere else.
+      - run: flutter build apk --release
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app-debug-apk

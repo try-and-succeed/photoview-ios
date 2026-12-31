@@ -16,7 +16,7 @@ final sessionStoreProvider = Provider<SessionStore>((ref) => SessionStore());
 /// Signing out must not depend on a working cache manager — and a test should
 /// not need a real one just to exercise the sign-out paths.
 final imageCacheCleanerProvider = Provider<Future<void> Function()>(
-  (ref) => clearImageCache,
+  (ref) => clearSessionFiles,
 );
 
 /// Holding the screen on, behind a provider for the same reason: a slideshow
@@ -135,11 +135,17 @@ class AuthNotifier extends AsyncNotifier<Session?> {
   /// action on the welcome screen is for; signing out and finding the server
   /// gone — or, with only one server saved, finding a blank sign-in form —
   /// was the complaint this fixes.
+  ///
+  /// Signs out even when the token cannot be dropped, and then throws
+  /// [StorageUnavailable]: the user should know that the server would still
+  /// open without a password.
   Future<void> logOut() async {
     final active = state.valueOrNull;
-    if (active != null) await _dropToken(active);
-
-    await _signOut();
+    try {
+      if (active != null) await _dropToken(active);
+    } finally {
+      await _signOut();
+    }
   }
 
   /// Removes one remembered server from the list.
@@ -163,7 +169,12 @@ class AuthNotifier extends AsyncNotifier<Session?> {
     // user has signed in again on the same server, and that account is the
     // same account: without this, a 401 from the sign-in they replaced drops
     // the token of the one they are using and signs them out of it.
-    await _dropToken(failed, onlyIfCurrent: true);
+    try {
+      await _dropToken(failed, onlyIfCurrent: true);
+    } on StorageUnavailable {
+      // The token stays behind and will be refused again. Not a reason to
+      // leave the user on a screen where nothing works any more.
+    }
 
     if (!_isActive(failed.endpoint, failed.username)) return;
     if (state.valueOrNull?.token != failed.token) return;
@@ -181,7 +192,7 @@ class AuthNotifier extends AsyncNotifier<Session?> {
 
   /// Clears the session, whatever else fails.
   ///
-  /// Dropping the cached images is housekeeping, not part of signing out — if
+  /// Dropping the cached files is housekeeping, not part of signing out — if
   /// it throws, the user must still end up signed out rather than stuck with a
   /// session the caller believes is gone.
   Future<void> _signOut() async {

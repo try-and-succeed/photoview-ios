@@ -68,6 +68,19 @@ Future<void> discardDownload(File file) async {
   }
 }
 
+/// Removes every original still lying in the temporary directory.
+///
+/// A shared file stays there, since the receiving app reads it after the
+/// share sheet has closed, and nothing tells when it is done.
+Future<void> clearDownloads({
+  Future<Directory> Function() directory = getTemporaryDirectory,
+}) async {
+  final downloads = Directory(
+    '${(await directory()).path}${Platform.pathSeparator}downloads',
+  );
+  if (downloads.existsSync()) await downloads.delete(recursive: true);
+}
+
 /// Where a whole album can be downloaded, as one ZIP of its originals.
 ///
 /// Measured against a live instance: `original` and `thumbnail` answer with a

@@ -432,5 +432,7 @@
   "errorAlbumChanging": "Albumet ändras hela tiden på servern, så dess filer kan inte listas tillförlitligt. Försök igen när skanningen är klar.",
   "welcomeResetStorage": "Återställ sparade data",
   "welcomeResetStorageBody": "Detta tar bort sparade servrar, inloggningar, godkända certifikat och inställningar från den här telefonen. Bilder på servern påverkas inte. Om telefonen precis har startat, vänta en stund och försök igen först.",
-  "errorAlbumArchiveBroken": "Servern skickade ett ofullständigt arkiv. Den kunde troligen inte läsa ett av originalen. Inget sparades."
+  "errorAlbumArchiveBroken": "Servern skickade ett ofullständigt arkiv. Den kunde troligen inte läsa ett av originalen. Inget sparades.",
+  "placesPrivacyTitle": "Vad kartan skickar",
+  "placesPrivacyBody": "Kartbilderna kommer från OpenStreetMap, som därför ser vilket område du tittar på. När du öppnar en markör skickas dess koordinater till telefonens ortnamnstjänst, oftast Google eller Apple, för att hitta platsens namn. Dina bilder skickas inte till någon av dem."
 }

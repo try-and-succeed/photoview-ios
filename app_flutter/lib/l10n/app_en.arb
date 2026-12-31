@@ -2393,5 +2393,13 @@
   "errorAlbumArchiveBroken": "The server sent an incomplete archive. It probably could not read one of the originals. Nothing was saved.",
   "@errorAlbumArchiveBroken": {
     "description": "The ZIP of an album ended early: the server stopped partway, usually because it could not read one of the originals. Nothing was saved."
+  },
+  "placesPrivacyTitle": "What the map sends",
+  "@placesPrivacyTitle": {
+    "description": "Tooltip of the info button on the map, and title of the dialog it opens."
+  },
+  "placesPrivacyBody": "The map images come from OpenStreetMap, which therefore sees which area you are looking at. When you open a pin, its coordinates go to the phone's place name service, usually Google or Apple, to look up the name of the place. Your photos are sent to neither.",
+  "@placesPrivacyBody": {
+    "description": "Says which outside services the map uses. 'Place name service' is the phone's own geocoder, run by Google or Apple."
   }
 }

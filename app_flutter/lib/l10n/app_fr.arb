@@ -432,5 +432,7 @@
   "errorAlbumChanging": "L'album change sans cesse sur le serveur, ses fichiers ne peuvent donc pas être listés de façon fiable. Réessayez une fois l'analyse terminée.",
   "welcomeResetStorage": "Réinitialiser les données enregistrées",
   "welcomeResetStorageBody": "Les serveurs, connexions, certificats acceptés et réglages enregistrés seront supprimés de ce téléphone. Les photos sur le serveur ne sont pas concernées. Si le téléphone vient de démarrer, attendez un instant et réessayez d'abord.",
-  "errorAlbumArchiveBroken": "Le serveur a envoyé une archive incomplète. Il n'a probablement pas pu lire l'un des originaux. Rien n'a été enregistré."
+  "errorAlbumArchiveBroken": "Le serveur a envoyé une archive incomplète. Il n'a probablement pas pu lire l'un des originaux. Rien n'a été enregistré.",
+  "placesPrivacyTitle": "Ce que la carte transmet",
+  "placesPrivacyBody": "Les images de la carte proviennent d'OpenStreetMap, qui voit donc quelle zone vous regardez. Lorsque vous ouvrez un repère, ses coordonnées sont envoyées au service de noms de lieux du téléphone, généralement Google ou Apple, pour trouver le nom du lieu. Vos photos ne sont transmises à aucun des deux."
 }

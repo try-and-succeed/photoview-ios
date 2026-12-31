@@ -90,4 +90,16 @@ timeline, albums, the places map with clustering and reverse geocoding, people
 with face crops, editing people and their faces, media details with EXIF,
 downloads, share links, search and video playback.
 
-The iOS side is unverified — it has never been built, as that needs macOS.
+The iOS side is built on every pull request, unsigned, but has never been tried
+on a device.
+
+## What leaves your server
+
+The app talks to your own Photoview instance, except on the places map:
+
+- The map images come from `tile.openstreetmap.org`, which sees the area being
+  looked at and the address of the phone.
+- Opening a pin sends its coordinates to the phone's own geocoder, usually run
+  by Google or Apple, for the name of the place.
+
+Photos go to neither. The info button on the map says the same.

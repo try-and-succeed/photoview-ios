@@ -432,5 +432,7 @@
   "errorAlbumChanging": "相簿在伺服器上不斷變更，無法可靠地列出其中的檔案。請在掃描完成後再試。",
   "welcomeResetStorage": "重設已儲存的資料",
   "welcomeResetStorageBody": "這會從此手機移除已儲存的伺服器、登入、已接受的憑證和設定。伺服器上的相片不受影響。如果手機剛剛啟動，請先稍候再試。",
-  "errorAlbumArchiveBroken": "伺服器傳送的壓縮檔不完整，可能是無法讀取其中一個原始檔案。未有儲存任何內容。"
+  "errorAlbumArchiveBroken": "伺服器傳送的壓縮檔不完整，可能是無法讀取其中一個原始檔案。未有儲存任何內容。",
+  "placesPrivacyTitle": "地圖會傳送甚麼",
+  "placesPrivacyBody": "地圖圖像來自 OpenStreetMap，因此它會知道您正在查看哪個區域。開啟標記時，其座標會傳送至手機的地名服務（通常是 Google 或 Apple）以查詢地名。您的相片不會傳送給任何一方。"
 }

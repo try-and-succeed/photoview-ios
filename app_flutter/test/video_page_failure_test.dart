@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,6 +26,17 @@ class _FailingProxy extends MediaProxy {
   @override
   Future<Uri> serve(Session session, String mediaUrl) async {
     throw StateError('no server today');
+  }
+}
+
+/// A proxy that takes its time, as opening the first port may.
+class _SlowProxy extends MediaProxy {
+  int served = 0;
+
+  @override
+  Future<Uri> serve(Session session, String mediaUrl) {
+    served++;
+    return Completer<Uri>().future;
   }
 }
 
@@ -57,7 +70,10 @@ Future<void> _openVideo(WidgetTester tester, MediaProxy proxy) async {
   );
 
   await tester.tap(find.text('open'));
-  await tester.pumpAndSettle();
+  // Not pumpAndSettle: a video still being prepared shows a spinner.
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 void main() {
@@ -68,5 +84,25 @@ void main() {
 
     expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.textContaining('Could not play video'), findsOneWidget);
+  });
+
+  testWidgets('a video is prepared once, however often the page is drawn', (
+    tester,
+  ) async {
+    // Each further player went on playing unseen, heard but not stoppable.
+    final proxy = _SlowProxy();
+    await _openVideo(tester, proxy);
+
+    // Its details are read again, as after a scan or a metadata refresh.
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FullscreenGallery)),
+    );
+    for (var i = 0; i < 3; i++) {
+      container.invalidate(mediaDetailsProvider);
+      await tester.pump();
+      await tester.pump();
+    }
+
+    expect(proxy.served, 1);
   });
 }

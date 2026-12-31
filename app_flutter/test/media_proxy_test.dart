@@ -181,18 +181,18 @@ void main() {
     expect(origin.requests, isEmpty, reason: 'never even asked upstream');
   });
 
-  test('media named on another host is refused, not fetched', () async {
-    // The URL comes from the server's own answer, and an absolute one is taken
-    // as it stands. A server that named another host would otherwise have the
-    // auth cookie sent there.
+  test('media named on another host is fetched from the instance', () async {
+    // The URL comes from the server's own answer. Followed to another host,
+    // the auth cookie would be sent there.
     final elsewhere = await _Origin.start();
     addTearDown(elsewhere.stop);
 
-    await expectLater(
-      proxy.serve(session, 'http://127.0.0.1:${elsewhere.server.port}/steal.mp4'),
-      throwsA(isA<StateError>()),
+    final address = await proxy.serve(
+      session,
+      'http://127.0.0.1:${elsewhere.server.port}/api/video/clip.mp4',
     );
 
+    expect((await _get(address)).statusCode, HttpStatus.ok);
     expect(elsewhere.requests, isEmpty, reason: 'not even a request');
   });
 

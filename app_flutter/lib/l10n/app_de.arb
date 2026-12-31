@@ -432,5 +432,7 @@
   "errorAlbumChanging": "Das Album ändert sich auf dem Server laufend, deshalb lassen sich seine Dateien nicht zuverlässig auflisten. Versuche es erneut, wenn der Scan fertig ist.",
   "welcomeResetStorage": "Gespeicherte Daten zurücksetzen",
   "welcomeResetStorageBody": "Dabei werden die gespeicherten Server, Anmeldungen, akzeptierten Zertifikate und Einstellungen von diesem Handy entfernt. Die Fotos auf dem Server bleiben unberührt. Falls das Handy gerade erst gestartet ist, warte einen Moment und versuche es zuerst erneut.",
-  "errorAlbumArchiveBroken": "Der Server hat ein unvollständiges Archiv geschickt. Wahrscheinlich konnte er eines der Originale nicht lesen. Es wurde nichts gespeichert."
+  "errorAlbumArchiveBroken": "Der Server hat ein unvollständiges Archiv geschickt. Wahrscheinlich konnte er eines der Originale nicht lesen. Es wurde nichts gespeichert.",
+  "placesPrivacyTitle": "Was die Karte überträgt",
+  "placesPrivacyBody": "Die Kartenbilder kommen von OpenStreetMap. Der Dienst sieht dadurch, welche Gegend du dir ansiehst. Öffnest du eine Markierung, gehen ihre Koordinaten an den Ortsnamendienst des Handys, meist Google oder Apple, um den Namen des Ortes zu finden. Deine Fotos werden an keinen der beiden übertragen."
 }

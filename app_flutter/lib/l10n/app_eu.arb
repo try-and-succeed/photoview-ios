@@ -432,5 +432,7 @@
   "errorAlbumChanging": "Albuma etengabe aldatzen ari da zerbitzarian, eta ezin dira haren fitxategiak modu fidagarrian zerrendatu. Saiatu berriro eskaneatzea amaitzean.",
   "welcomeResetStorage": "Berrezarri gordetako datuak",
   "welcomeResetStorageBody": "Gordetako zerbitzariak, saioak, onartutako ziurtagiriak eta ezarpenak telefono honetatik kenduko dira. Zerbitzariko argazkiei ez die eragiten. Telefonoa piztu berri bada, itxaron une batez eta saiatu berriro lehenik.",
-  "errorAlbumArchiveBroken": "Zerbitzariak artxibo osatugabea bidali du. Ziurrenik ezin izan du jatorrizkoetako bat irakurri. Ez da ezer gorde."
+  "errorAlbumArchiveBroken": "Zerbitzariak artxibo osatugabea bidali du. Ziurrenik ezin izan du jatorrizkoetako bat irakurri. Ez da ezer gorde.",
+  "placesPrivacyTitle": "Mapak zer bidaltzen duen",
+  "placesPrivacyBody": "Maparen irudiak OpenStreetMap-etik datoz, eta, beraz, hark ikusten du zein eremu begiratzen ari zaren. Markatzaile bat irekitzean, haren koordenatuak telefonoaren leku-izenen zerbitzura bidaltzen dira, normalean Google edo Apple, lekuaren izena bilatzeko. Zure argazkiak ez zaizkio bati ere bidaltzen."
 }

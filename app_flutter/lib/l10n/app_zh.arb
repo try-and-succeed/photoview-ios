@@ -432,5 +432,7 @@
   "errorAlbumChanging": "相册在服务器上不断变化，无法可靠地列出其中的文件。请在扫描完成后重试。",
   "welcomeResetStorage": "重置已保存的数据",
   "welcomeResetStorageBody": "这将从此手机中移除已保存的服务器、登录、已接受的证书和设置。服务器上的照片不受影响。如果手机刚刚启动，请先稍等片刻再重试。",
-  "errorAlbumArchiveBroken": "服务器发送的压缩包不完整，可能是无法读取其中某个原始文件。未保存任何内容。"
+  "errorAlbumArchiveBroken": "服务器发送的压缩包不完整，可能是无法读取其中某个原始文件。未保存任何内容。",
+  "placesPrivacyTitle": "地图会发送什么",
+  "placesPrivacyBody": "地图图像来自 OpenStreetMap，因此它会知道您正在查看哪个区域。打开标记时，其坐标会发送到手机的地名服务（通常是 Google 或 Apple）以查询地名。您的照片不会发送给任何一方。"
 }

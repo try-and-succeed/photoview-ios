@@ -173,6 +173,7 @@ void main() {
   test('a certificate that cannot be kept fails as unavailable storage', () {
     final certificate = TrustedCertificate(
       host: 'photoview.lan',
+  port: 443,
       sha256: 'ab',
       subject: 's',
       issuer: 'i',

@@ -5,6 +5,7 @@ import 'package:photoview/api/client.dart';
 import 'package:photoview/api/media_order.dart';
 import 'package:photoview/api/models.dart';
 import 'package:photoview/api/session.dart';
+import 'package:photoview/state/album_tree.dart';
 import 'package:photoview/state/auth.dart';
 import 'package:photoview/state/library.dart';
 import 'package:photoview/state/scanner.dart';
@@ -28,6 +29,9 @@ class _ScanningClient extends PhotoviewClient {
   List<ScannerJob> queue = [];
   int albumReads = 0;
   int albumListReads = 0;
+
+  /// Sub-albums by album, for the tree.
+  Map<String, List<AlbumItem>> tree = const {};
 
   /// What the album holds, replaced when the scan "finds" the deletion.
   List<MediaItem> media = const [
@@ -54,6 +58,11 @@ class _ScanningClient extends PhotoviewClient {
     albumListReads++;
     return const [AlbumItem(id: '7', title: 'Urlaub')];
   }
+
+  @override
+  Future<Map<String, List<AlbumItem>>> albumTreeChildren(
+    List<String> albumIds,
+  ) async => {for (final id in albumIds) id: tree[id] ?? const []};
 
   @override
   Future<String?> scanAlbum(
@@ -119,6 +128,74 @@ void main() {
 
     await container.read(myAlbumsProvider.future);
     expect(client.albumListReads, 2, reason: 'so was the album list');
+  });
+
+  test('a finished scan shows new albums in the tree, still unfolded', () async {
+    const summer = AlbumItem(id: '8', title: 'Sommer');
+    const beach = AlbumItem(id: '9', title: 'Strand');
+    const autumn = AlbumItem(id: '10', title: 'Herbst');
+
+    await open(
+      queue: [
+        ScannerJob(
+          albumId: '7',
+          albumTitle: 'Urlaub',
+          status: ScannerJobStatus.running,
+        ),
+      ],
+    );
+    client.tree = const {
+      '7': [summer],
+      '8': [beach],
+    };
+    container.listen(scannerProvider, (_, _) {});
+    container.listen(albumTreeProvider, (_, _) {});
+    await pumpEventQueue();
+    await container.read(albumTreeProvider.notifier).toggle('7');
+    await container.read(albumTreeProvider.notifier).toggle('8');
+
+    List<String> shown() => [
+      for (final row in container.read(albumTreeProvider).rowsFor(''))
+        row.album.title,
+    ];
+    expect(shown(), ['Urlaub', 'Sommer', 'Strand']);
+
+    client
+      ..queue = []
+      ..tree = const {
+        '7': [summer, autumn],
+        '8': [beach],
+        '10': [beach],
+      };
+    await container.read(scannerProvider.notifier).refresh();
+    await pumpEventQueue();
+
+    expect(shown(), ['Urlaub', 'Sommer', 'Strand', 'Herbst']);
+    expect(
+      container.read(albumTreeProvider).hasChildren('10'),
+      isTrue,
+      reason: 'the new album can be unfolded too',
+    );
+  });
+
+  test('a finished scan does not load a tree nobody has opened', () async {
+    await open(
+      queue: [
+        ScannerJob(
+          albumId: '7',
+          albumTitle: 'Urlaub',
+          status: ScannerJobStatus.running,
+        ),
+      ],
+    );
+    container.listen(scannerProvider, (_, _) {});
+    await pumpEventQueue();
+
+    client.queue = [];
+    await container.read(scannerProvider.notifier).refresh();
+    await pumpEventQueue();
+
+    expect(container.exists(albumTreeProvider), isFalse);
   });
 
   test('a queue that was empty all along re-reads nothing', () async {

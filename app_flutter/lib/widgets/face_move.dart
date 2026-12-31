@@ -456,6 +456,9 @@ class _PickPersonDialogState extends ConsumerState<PickPersonDialog> {
                     ? null
                     : IconButton(
                         icon: const Icon(Icons.clear),
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).clearButtonTooltip,
                         onPressed: () => setState(_filter.clear),
                       ),
                 isDense: true,
